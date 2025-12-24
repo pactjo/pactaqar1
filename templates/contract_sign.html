@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+
+{% block title %}Sign Contract - PACT{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="fw-bold mb-1">Sign Investment Contract</h2>
+                    {% if investment %}
+                    <p class="text-muted mb-0">Reference: {{ investment.reference_number }}</p>
+                    {% endif %}
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-primary fs-6"><i class="bi bi-pen me-1"></i>E-Signature Required</span>
+                </div>
+            </div>
+            
+            {% if esign.expires_at %}
+            <div class="alert alert-warning d-flex align-items-center mb-4">
+                <i class="bi bi-clock-history me-2 fs-5"></i>
+                <div>
+                    <strong>Contract Expires:</strong> {{ esign.expires_at.strftime('%B %d, %Y at %I:%M %p') }}
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0"><i class="bi bi-file-earmark-text me-2"></i>Investment Agreement</h5>
+                        </div>
+                        <div class="card-body contract-content" style="max-height: 500px; overflow-y: auto; background-color: #fafafa;">
+                            {% if contract_content %}
+                            <div class="contract-text">
+                                {{ contract_content|safe }}
+                            </div>
+                            {% elif investment %}
+                            <h4>SUBSCRIPTION AGREEMENT</h4>
+                            <p class="text-muted">Property: {{ investment.property.title }}</p>
+                            
+                            <hr>
+                            
+                            <p><strong>1. SUBSCRIPTION</strong></p>
+                            <p>The undersigned investor ("Investor") hereby subscribes for {{ investment.tickets_purchased }} ticket(s) in {{ investment.property.title }} SPV ("the Company") at a price of ${{ "{:,.2f}".format(investment.property.ticket_price) }} per ticket, for a total subscription amount of ${{ "{:,.2f}".format(investment.amount) }}.</p>
+                            
+                            <p><strong>2. INVESTOR INFORMATION</strong></p>
+                            <ul>
+                                <li>Name: {{ current_user.full_name }}</li>
+                                <li>Email: {{ current_user.email }}</li>
+                                <li>Investment Reference: {{ investment.reference_number }}</li>
+                            </ul>
+                            
+                            <p><strong>3. REPRESENTATIONS AND WARRANTIES</strong></p>
+                            <p>The Investor represents and warrants that:</p>
+                            <ul>
+                                <li>The Investor has received and reviewed all information necessary to make an informed investment decision.</li>
+                                <li>The Investor has sufficient knowledge and experience in financial matters to evaluate the merits and risks of the investment.</li>
+                                <li>The Investor understands that the investment is speculative and involves substantial risk.</li>
+                                <li>The Investor can afford to lose the entire investment.</li>
+                            </ul>
+                            
+                            <p><strong>4. PROPERTY DETAILS</strong></p>
+                            <ul>
+                                <li>Property: {{ investment.property.title }}</li>
+                                <li>Location: {{ investment.property.address }}, {{ investment.property.city }}</li>
+                                <li>Funding Target: ${{ "{:,.2f}".format(investment.property.funding_target) }}</li>
+                                <li>Expected ROI: {{ investment.property.expected_roi or '10' }}%</li>
+                                <li>Investment Term: {{ investment.property.investment_term_months or 36 }} months</li>
+                            </ul>
+                            
+                            <p><strong>5. FEES</strong></p>
+                            <ul>
+                                <li>Acquisition Fee: 1.5% of investment amount (${{ "{:,.2f}".format((investment.amount or 0) * 0.015) }})</li>
+                            </ul>
+                            <p class="text-muted small">The acquisition fee covers due diligence, legal structuring, and transaction processing costs.</p>
+                            
+                            <p><strong>6. DISTRIBUTIONS</strong></p>
+                            <p>The Company will distribute rental income and capital gains to investors on a quarterly basis, proportional to each investor's ownership stake, less applicable fees.</p>
+                            
+                            <p><strong>7. SHARE CERTIFICATES</strong></p>
+                            <p>Upon successful completion of the funding target and payment confirmation, the Investor will receive digital share certificates representing their ownership interest in the SPV.</p>
+                            
+                            <p><strong>8. RISK DISCLOSURE</strong></p>
+                            <p>The Investor acknowledges the following risks:</p>
+                            <ul>
+                                <li>Real estate investments are illiquid and may not be easily sold.</li>
+                                <li>Property values may decline.</li>
+                                <li>Rental income is not guaranteed.</li>
+                                <li>The investment may result in partial or total loss of principal.</li>
+                            </ul>
+                            
+                            <p><strong>9. GOVERNING LAW</strong></p>
+                            <p>This Agreement shall be governed by and construed in accordance with applicable laws.</p>
+                            {% else %}
+                            <div class="text-center py-5 text-muted">
+                                <i class="bi bi-file-earmark-x fs-1 mb-3 d-block"></i>
+                                <p>Contract content is not available.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4">
+                    <div class="card sticky-top" style="top: 100px;">
+                        <div class="card-body">
+                            <h5 class="mb-3"><i class="bi bi-info-circle me-2"></i>Contract Summary</h5>
+                            
+                            {% if investment %}
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Property</span>
+                                    <span class="fw-bold text-end" style="max-width: 60%;">{{ investment.property.title[:25] }}{% if investment.property.title|length > 25 %}...{% endif %}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Tickets</span>
+                                    <span class="fw-bold">{{ investment.tickets_purchased }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Investment Amount</span>
+                                    <span class="fw-bold">${{ "{:,.2f}".format(investment.amount or 0) }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Acquisition Fee (1.5%)</span>
+                                    <span>${{ "{:,.2f}".format((investment.amount or 0) * 0.015) }}</span>
+                                </div>
+                                <hr>
+                                <div class="d-flex justify-content-between fs-5 fw-bold">
+                                    <span>Total</span>
+                                    <span class="text-primary">${{ "{:,.2f}".format(investment.amount) }}</span>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            <form action="{{ url_for('investor_submit_signature', esign_id=esign.id) }}" method="POST" id="signatureForm">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Your Signature</label>
+                                    <div class="signature-area mb-2">
+                                        <input type="text" class="form-control form-control-lg text-center" 
+                                               name="signature" id="signatureInput"
+                                               placeholder="Type your full legal name"
+                                               value="{{ current_user.full_name }}"
+                                               required
+                                               style="font-family: 'Brush Script MT', cursive; font-size: 1.5rem;">
+                                    </div>
+                                    <small class="text-muted">By typing your name above, you are providing your legal electronic signature.</small>
+                                </div>
+                                
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="agreeTerms" name="agree_terms" required>
+                                    <label class="form-check-label small" for="agreeTerms">
+                                        I have read, understand, and agree to the terms of this Investment Agreement. I acknowledge this is a legally binding document.
+                                    </label>
+                                </div>
+                                
+                                <div class="form-check mb-4">
+                                    <input class="form-check-input" type="checkbox" id="confirmIdentity" required>
+                                    <label class="form-check-label small" for="confirmIdentity">
+                                        I confirm that I am <strong>{{ current_user.full_name }}</strong> and I am authorized to sign this agreement.
+                                    </label>
+                                </div>
+                                
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                                        <i class="bi bi-check-circle me-2"></i>Sign & Submit Contract
+                                    </button>
+                                    <a href="{{ url_for('investor_dashboard') }}" class="btn btn-outline-secondary">
+                                        <i class="bi bi-x-circle me-1"></i>Cancel
+                                    </a>
+                                </div>
+                            </form>
+                            
+                            <div class="text-center mt-3">
+                                <p class="text-muted small mb-1">
+                                    <i class="bi bi-shield-lock me-1"></i>Your signature is secured and legally binding
+                                </p>
+                                <p class="text-muted small mb-0">
+                                    <i class="bi bi-clock me-1"></i>Signed at: <span id="currentTime">{{ now().strftime('%B %d, %Y') if now is defined else '' }}</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.contract-content {
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+.contract-content h4 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+}
+.contract-content p {
+    margin-bottom: 0.75rem;
+}
+.contract-content ul {
+    margin-bottom: 1rem;
+}
+.contract-content strong {
+    color: #34495e;
+}
+.signature-area input {
+    border: 2px dashed #dee2e6;
+    background-color: #f8f9fa;
+    transition: all 0.3s ease;
+}
+.signature-area input:focus {
+    border-color: #198754;
+    box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25);
+    background-color: #fff;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    function updateTime() {
+        const now = new Date();
+        const options = { 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric', 
+            hour: '2-digit', 
+            minute: '2-digit'
+        };
+        const timeElement = document.getElementById('currentTime');
+        if (timeElement) {
+            timeElement.textContent = now.toLocaleDateString('en-US', options);
+        }
+    }
+    updateTime();
+    setInterval(updateTime, 60000);
+    
+    const form = document.getElementById('signatureForm');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    form.addEventListener('submit', function(e) {
+        const signature = document.getElementById('signatureInput').value.trim();
+        const agreeTerms = document.getElementById('agreeTerms').checked;
+        const confirmIdentity = document.getElementById('confirmIdentity').checked;
+        
+        if (!signature) {
+            e.preventDefault();
+            alert('Please enter your signature.');
+            return;
+        }
+        
+        if (!agreeTerms || !confirmIdentity) {
+            e.preventDefault();
+            alert('Please check all required boxes to proceed.');
+            return;
+        }
+        
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+    });
+});
+</script>
+{% endblock %}

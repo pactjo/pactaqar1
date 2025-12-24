@@ -1,0 +1,481 @@
+{% extends 'admin/master_custom.html' %}
+
+{% block admin_content %}
+<div class="card">
+    <div class="detail-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2>Investment {{ model.reference_number }}</h2>
+                <div class="mt-1">
+                    {% set status_colors = {
+                        'pending': 'warning',
+                        'contract_sent': 'info',
+                        'contract_signed': 'primary',
+                        'payment_pending': 'secondary',
+                        'payment_received': 'success',
+                        'completed': 'success',
+                        'cancelled': 'danger',
+                        'refunded': 'dark'
+                    } %}
+                    <span class="badge bg-{{ status_colors.get(model.status.value, 'secondary') }} fs-6">
+                        <i class="bi bi-{% if model.status.value == 'completed' %}check-circle{% elif model.status.value == 'cancelled' %}x-circle{% elif model.status.value == 'pending' %}clock{% else %}arrow-right{% endif %} me-1"></i>
+                        {{ model.status.value.replace('_', ' ').title() }}
+                    </span>
+                </div>
+            </div>
+            <div>
+                <a href="{{ url_for('investment.edit_view', id=model.id) }}" class="btn btn-light btn-sm">
+                    <i class="bi bi-pencil me-1"></i>Edit
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card-body">
+        <ul class="nav nav-tabs" id="investmentTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#details" type="button" role="tab">
+                    <i class="bi bi-info-circle me-1"></i>Details
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="{{ url_for('admin_user_payments', user_id=model.investor_id) }}">
+                    <i class="bi bi-credit-card me-1"></i>Payments
+                    <span class="badge bg-primary ms-1">{{ model.payments|length }}</span>
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link" href="{{ url_for('admin_user_contracts', user_id=model.investor_id) }}">
+                    <i class="bi bi-file-earmark-text me-1"></i>Contract
+                </a>
+            </li>
+        </ul>
+        
+        <div class="tab-content pt-4" id="investmentTabContent">
+            <div class="tab-pane fade show active" id="details" role="tabpanel">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0"><i class="bi bi-person me-2"></i>Investor Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="info-row">
+                                    <span class="info-label">Name</span>
+                                    <span class="info-value">
+                                        <a href="{{ url_for('user.details_view', id=model.investor.id) }}">
+                                            {{ model.investor.full_name }}
+                                        </a>
+                                    </span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Email</span>
+                                    <span class="info-value">{{ model.investor.email }}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Phone</span>
+                                    <span class="info-value">{{ model.investor.phone or '-' }}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">KYC Status</span>
+                                    <span class="info-value">
+                                        {% if model.investor.kyc %}
+                                        <span class="badge bg-{{ 'success' if model.investor.kyc.status.value == 'approved' else 'warning' if model.investor.kyc.status.value in ['pending', 'submitted'] else 'danger' }}">
+                                            {{ model.investor.kyc.status.value.replace('_', ' ').title() }}
+                                        </span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Not Started</span>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0"><i class="bi bi-building me-2"></i>Property Details</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="info-row">
+                                    <span class="info-label">Property</span>
+                                    <span class="info-value">
+                                        <a href="{{ url_for('property.edit_view', id=model.property.id) }}">
+                                            {{ model.property.title }}
+                                        </a>
+                                    </span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Location</span>
+                                    <span class="info-value">{{ model.property.city or '' }}{{ ', ' if model.property.city and model.property.country else '' }}{{ model.property.country or '-' }}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Ticket Price</span>
+                                    <span class="info-value">${{ "{:,.2f}".format(model.property.ticket_price or 0) }}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Property Status</span>
+                                    <span class="info-value">
+                                        <span class="badge bg-{{ 'success' if model.property.status.value == 'funded' else 'primary' if model.property.status.value == 'funding' else 'secondary' }}">
+                                            {{ model.property.status.value.title() }}
+                                        </span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <div class="card mb-4">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0"><i class="bi bi-cash-stack me-2"></i>Investment Summary</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row text-center mb-4">
+                                    <div class="col-6">
+                                        <div class="border rounded p-3">
+                                            <h6 class="text-muted mb-1">Investment Amount</h6>
+                                            <h2 class="mb-0 text-primary">${{ "{:,.2f}".format(model.amount or 0) }}</h2>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="border rounded p-3">
+                                            <h6 class="text-muted mb-1">Tickets Purchased</h6>
+                                            <h2 class="mb-0">{{ model.tickets_purchased }}</h2>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Reference Number</span>
+                                    <span class="info-value"><code>{{ model.reference_number }}</code></span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Platform Fee</span>
+                                    <span class="info-value">${{ "{:,.2f}".format(model.platform_fee or 0) }}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Net Amount</span>
+                                    <span class="info-value">${{ "{:,.2f}".format(model.net_amount or model.amount or 0) }}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Payment Due Date</span>
+                                    <span class="info-value">{{ model.payment_due_date.strftime('%Y-%m-%d') if model.payment_due_date else '-' }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h5 class="mb-0"><i class="bi bi-gear me-2"></i>Quick Actions</h5>
+                            </div>
+                            <div class="card-body">
+                                {% if model.status.value in ['pending', 'contract_sent'] %}
+                                <form action="{{ url_for('admin_investment_action', investment_id=model.id) }}" method="POST" class="mb-2">
+                                    <input type="hidden" name="action" value="send_contract">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                                        <i class="bi bi-envelope me-1"></i>Send Contract
+                                    </button>
+                                </form>
+                                {% endif %}
+                                
+                                {% if model.status.value in ['pending', 'contract_sent', 'contract_signed', 'payment_pending'] %}
+                                <form action="{{ url_for('admin_investment_action', investment_id=model.id) }}" method="POST" class="mb-2" onsubmit="return confirm('Confirm this investment agreement? This will update status and record in ledger.')">
+                                    <input type="hidden" name="action" value="confirm">
+                                    <button type="submit" class="btn btn-success btn-sm w-100">
+                                        <i class="bi bi-check-circle me-1"></i>Confirm Agreement
+                                    </button>
+                                </form>
+                                {% endif %}
+                                
+                                {% if model.status.value in ['payment_pending', 'contract_signed'] %}
+                                <form action="{{ url_for('admin_investment_action', investment_id=model.id) }}" method="POST" class="mb-2" onsubmit="return confirm('Mark payment as received?')">
+                                    <input type="hidden" name="action" value="confirm_payment">
+                                    <button type="submit" class="btn btn-primary btn-sm w-100">
+                                        <i class="bi bi-credit-card me-1"></i>Confirm Payment
+                                    </button>
+                                </form>
+                                {% endif %}
+                                
+                                {% if model.status.value not in ['completed', 'cancelled', 'refunded'] %}
+                                <form action="{{ url_for('admin_investment_action', investment_id=model.id) }}" method="POST" class="mb-2" onsubmit="return confirm('Cancel this investment? This action will be logged.')">
+                                    <input type="hidden" name="action" value="cancel">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                        <i class="bi bi-x-circle me-1"></i>Cancel Investment
+                                    </button>
+                                </form>
+                                {% endif %}
+                                
+                                {% if model.status.value == 'completed' %}
+                                <form action="{{ url_for('admin_investment_action', investment_id=model.id) }}" method="POST" class="mb-2">
+                                    <input type="hidden" name="action" value="generate_certificate">
+                                    <button type="submit" class="btn btn-outline-info btn-sm w-100">
+                                        <i class="bi bi-award me-1"></i>Generate Certificate
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                {% if model.notes %}
+                <div class="mt-4">
+                    <h5 class="mb-3"><i class="bi bi-journal-text me-2"></i>Notes</h5>
+                    <div class="card">
+                        <div class="card-body bg-light">
+                            {{ model.notes }}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="tab-pane fade" id="payments" role="tabpanel">
+                {% if model.payments %}
+                <div class="data-table-responsive">
+                    <table class="table data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                                <th>Processed</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in model.payments %}
+                            <tr>
+                                <td>{{ payment.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td class="fw-bold">${{ "{:,.2f}".format(payment.amount or 0) }}</td>
+                                <td>
+                                    <i class="bi bi-{% if payment.payment_method == 'card' %}credit-card{% elif payment.payment_method == 'bank_transfer' %}bank{% else %}cash{% endif %} me-1"></i>
+                                    {{ (payment.payment_method or 'Unknown').replace('_', ' ').title() }}
+                                </td>
+                                <td>
+                                    {% set payment_colors = {'pending': 'warning', 'processing': 'info', 'completed': 'success', 'failed': 'danger', 'refunded': 'dark'} %}
+                                    <span class="badge bg-{{ payment_colors.get(payment.status.value, 'secondary') }}">
+                                        {{ payment.status.value.title() }}
+                                    </span>
+                                </td>
+                                <td>{{ payment.processed_at.strftime('%Y-%m-%d %H:%M') if payment.processed_at else '-' }}</td>
+                                <td>
+                                    <a href="{{ url_for('payment.edit_view', id=payment.id) }}" class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if payment.receipt_url %}
+                                    <a href="{{ payment.receipt_url }}" target="_blank" class="btn btn-outline-secondary btn-sm">
+                                        <i class="bi bi-receipt"></i>
+                                    </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-credit-card fs-1 text-muted"></i>
+                    <p class="mt-3 text-muted">No payments recorded yet.</p>
+                </div>
+                {% endif %}
+                
+                {% if model.refunds %}
+                <h5 class="mt-4 mb-3"><i class="bi bi-arrow-counterclockwise me-2"></i>Refunds</h5>
+                <div class="data-table-responsive">
+                    <table class="table data-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Amount</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for refund in model.refunds %}
+                            <tr>
+                                <td>{{ refund.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td class="fw-bold text-danger">-${{ "{:,.2f}".format(refund.amount or 0) }}</td>
+                                <td>{{ refund.reason or '-' }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if refund.status == 'completed' else 'warning' if refund.status == 'pending' else 'secondary' }}">
+                                        {{ refund.status.title() if refund.status else 'Unknown' }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="tab-pane fade" id="contract" role="tabpanel">
+                {% if model.contract %}
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-body text-center py-5">
+                                <i class="bi bi-file-earmark-text fs-1 text-primary"></i>
+                                <h5 class="mt-3">{{ model.contract.name }}</h5>
+                                <p class="text-muted">{{ model.contract.document_type.value.replace('_', ' ').title() }}</p>
+                                <div class="mt-3">
+                                    {% if model.contract.is_signed %}
+                                    <span class="badge bg-success mb-2"><i class="bi bi-check-circle me-1"></i>Signed</span>
+                                    {% else %}
+                                    <span class="badge bg-warning mb-2"><i class="bi bi-clock me-1"></i>Pending Signature</span>
+                                    {% endif %}
+                                </div>
+                                <a href="{{ model.contract.file_url }}" target="_blank" class="btn btn-primary mt-2">
+                                    <i class="bi bi-download me-1"></i>Download Contract
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h5 class="mb-3">Contract Details</h5>
+                        <div class="info-row">
+                            <span class="info-label">Document ID</span>
+                            <span class="info-value"><code>{{ model.contract.id }}</code></span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">E-Sign Envelope</span>
+                            <span class="info-value">{{ model.esign_envelope_id or '-' }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Signed At</span>
+                            <span class="info-value">{{ model.contract_signed_at.strftime('%Y-%m-%d %H:%M') if model.contract_signed_at else '-' }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Created At</span>
+                            <span class="info-value">{{ model.contract.created_at.strftime('%Y-%m-%d %H:%M') if model.contract.created_at else '-' }}</span>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-file-earmark-x fs-1 text-muted"></i>
+                    <p class="mt-3 text-muted">No contract generated yet.</p>
+                    <button class="btn btn-primary mt-2" data-action="generate-contract">
+                        <i class="bi bi-file-earmark-plus me-1"></i>Generate Contract
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a href="{{ url_for('investment.index_view') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back to Investments
+    </a>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+.timeline-item {
+    position: relative;
+    padding-bottom: 1.5rem;
+}
+.timeline-marker {
+    position: absolute;
+    left: -26px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px #dee2e6;
+}
+.timeline-content {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+}
+</style>
+
+<div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmModalTitle">Confirm Action</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmModalMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirmModalBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function(el) {
+        return new bootstrap.Tooltip(el);
+    });
+    
+    function showConfirm(title, message, callback) {
+        var modal = new bootstrap.Modal(document.getElementById('confirmModal'));
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        document.getElementById('confirmModalBtn').onclick = function() {
+            modal.hide();
+            callback();
+        };
+        modal.show();
+    }
+    
+    function showToast(message, type) {
+        var toast = document.createElement('div');
+        toast.className = 'alert alert-' + type + ' position-fixed top-0 end-0 m-3';
+        toast.style.zIndex = '9999';
+        toast.innerHTML = message;
+        document.body.appendChild(toast);
+        setTimeout(function() { toast.remove(); }, 3000);
+    }
+    
+    document.querySelectorAll('[data-action]').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            var action = this.dataset.action;
+            var investmentId = '{{ model.id }}';
+            
+            if (action === 'generate-contract') {
+                showConfirm('Generate Contract', 'Generate a new contract for this investment?', function() {
+                    fetch('/api/contracts/generate/' + investmentId, { method: 'POST' })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (data.success) {
+                                showToast('Contract generated successfully!', 'success');
+                                setTimeout(() => location.reload(), 1500);
+                            } else {
+                                showToast(data.error || 'Failed to generate contract', 'danger');
+                            }
+                        });
+                });
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

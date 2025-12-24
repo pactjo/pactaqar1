@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Successful - PACT{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 text-center">
+            <div class="card">
+                <div class="card-body p-5">
+                    <div class="mb-4">
+                        <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+                    </div>
+                    
+                    <h2 class="fw-bold mb-3">Payment Successful!</h2>
+                    <p class="text-muted mb-4">Your investment has been confirmed and is being processed.</p>
+                    
+                    <div class="bg-light rounded p-3 mb-4">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Reference Number</span>
+                            <span class="fw-bold">{{ investment.reference_number }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Property</span>
+                            <span>{{ investment.property.title }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Tickets</span>
+                            <span>{{ investment.tickets_purchased }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span class="text-muted">Amount Paid</span>
+                            <span class="fw-bold">${{ "{:,.2f}".format(investment.amount) }}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>What's Next?</strong>
+                        <p class="mb-0 small mt-2">Once the property reaches its funding target, you will receive your share certificate and begin receiving distributions.</p>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('investor_dashboard') }}" class="btn btn-primary btn-lg">
+                            <i class="bi bi-grid me-2"></i>Go to Dashboard
+                        </a>
+                        <a href="{{ url_for('properties_list') }}" class="btn btn-outline-primary">
+                            Browse More Properties
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

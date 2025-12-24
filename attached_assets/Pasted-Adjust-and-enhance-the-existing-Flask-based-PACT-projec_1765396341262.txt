@@ -1,0 +1,59 @@
+Adjust and enhance the existing Flask-based PACT project app in Replit to fix specific bugs and missing functions as described, focusing exclusively on the listed issues without adding new features, assumptions, or unrelated changes. Ensure all modifications are bug-free, secure (e.g., with session handling via scoped_session, input validation in forms, error handling with try-except and flash messages, and logging for actions like deletions and navigations), and compliant with the contract structure brief from "contract 1.pdf" (e.g., manual KYC/AML verification per AMLU instructions with checks for ID/proof/address/source/funds/tax residency and escalation for suspicious activity, escrow for funding with refunds if target unmet per CBJ guidelines, SPV as Public Shareholding Companies under Jordan Companies Law No. 22/1997 amended with min JOD 1M capital, JSC for Offering Memorandum/disclosures/filings, SDC for share registration/depository, data privacy for retention/encryption/breach per AML, tax gross-up/withholding on fees as confirmed by counsel). Use existing libraries (Flask, SQLAlchemy, Flask-Admin with bootstrap3, Werkzeug for secure_filename) and SQLite for Replit compatibility (switch to PostgreSQL if needed for production, but keep SQLite for now). Extend logging to capture all admin/investor actions (e.g., logger.info(f"Admin navigated to KYC for user {user_id}"), logger.error for exceptions). Do not introduce new models beyond fixes (e.g., add DeletedItems model for recording deletions with id, item_type (user/property/etc.), item_id, deleted_at, reason JSON; relationships to User for log history). Reuse existing models (User with name/email/role/nationality/kyc relationship, KYC with status/docs JSON, Investment with user_id/property_id/amount/tickets/status/esign_metadata, Document with user_id/property_id/file_path/metadata, Wallet with user_id/balance/transactions JSON, Property with id/modular_blocks JSON including images/files/docs/urls/funding_target/ticket_price, SPV with property_id/entity_name/share_classes JSON/cap_table JSON/registry relationship, ContractTemplate with file_path/url/mappable_fields JSON, Transaction/Investment with confirm/cancel actions updating status and ledgering via JournalEntry model if exists). Handle fees display per provided text: In investor views/contracts, show only investor-related fees (1.5% Acquisition Fee on entry from investor, 1.5% Annual Administration Fee p.a. pro-rata on investor capital, 10% on Collected Rental Revenues monthly gross to investor share, 2.5% Exit Fee on gross proceeds at sale, 7% Performance Fee on profitable exits, 2.5% Secondary-Market Transfer Fee; Performance Waterfall: Tier 1 ≤8% Net IRR 100% to Investors, Tier 2 8-12% 70/30 Investors/PACT, Tier 3 12-15% 50/50, Tier 4 >20% 30/70; IRR net of costs/fees/expenses calculated at exit, verified by auditor). Hide developer fees (e.g., 1.5% Acquisition from dev, 1.5% Annual Developer Fee on project value). Display in contracts via auto-fill (e.g., Subscription Agreement shows investor fees only).
+
+Fix Navigation in Admin Login > Left Sidebar > User Management > Users > View User > Viewbox Content:
+Current viewbox shows "1-profile-no issues-2-KYC-must navigate to KYC aaplication for that user, 3-investments must navigate to investments page related to that user, 4-wallet in the view box of the user view detlats box clicking wallet must navigate to walet page for that user" but lacks functional navigation (e.g., no redirects, static text). Fix by overriding UserView detail_view to render buttons in user_detail.html: Profile (no issues, navigates to /admin/user/<user_id>/profile showing user info), KYC (navigates to /admin/user/<user_id>/kyc showing KYC application/details for that user with status/docs/user info), Investments (navigates to /admin/user/<user_id>/investments showing related investments), Wallet (navigates to /admin/user/<user_id>/wallet showing wallet for that user). Use  for navigation.
+
+
+Fix User Management > Users List > Quick Actions:
+Quick actions non-functional with errors (e.g., broken links/forms). Fix to make functional: In UserView column_list add 'quick_actions' with custom formatter rendering buttons (View: to detail_view, Edit: to edit_view, Delete: to delete with confirmation). Fix errors by handling in on_model_delete (log action, flash success).
+
+Fix User Management > Delete Function:
+When clicking delete, chosen user not deleted, no recording. Fix: In UserView on_model_delete, delete user (session.delete(model)), commit, record in DeletedItems (add entry: item_type='user', item_id=model.id, deleted_at=datetime.utcnow(), reason={'by': 'admin'}), log history in user_log_history table if exists or JSON in DeletedItems. Handle integrity (e.g., set foreign keys null for investments/docs via ondelete='SET NULL' in relationships).
+
+Fix Property Management > Properties > List > Add View Button:
+
+No view button to view property details. Fix: In PropertyView column_list add 'view' with View navigating to details page with modular_blocks/images/files/docs/funding_target/ticket_price.
+
+Fix Property Management > Properties > List > Delete Function:
+Delete not deleting chosen property, errors (e.g., integrity violation on investments property_id not null). Fix: In PropertyView on_model_delete, set dependent investments.property_id = None (session.query(Investment).filter_by(property_id=model.id).update({'property_id': None})), then delete property, commit, record in DeletedItems (item_type='property', item_id=model.id, deleted_at=datetime.utcnow(), reason={'by': 'admin'}). Fix errors by handling exceptions, flash 'Deleted and dependencies updated'.
+
+Fix Property Management > Properties Page > Listings > Add View Investors > View Functional Data:
+View investors not showing functional data. Fix: Add button in property_detail.html View Investors navigating to page querying investments for property_id, showing user.name/amount/status.
+
+Fix Property Management > SPVs > List > Add View Button:
+No view button to view details. Fix: In SPVView column_list add 'view' with View to details with entity_name/share_classes/cap_table/registry.
+
+Fix Property Management > Properties/SPVs/Contract Templates > Errors When Adding URL:
+Adding URL not viewable/shown. Fix: In form, add URL field (String), on save store in file_path if starts with http (else upload file). In views, if file_path is URL, render ViewDownload; for files, use /uploads/<filename>. Add to both investor pages (e.g., /investor/documents) and admin (e.g., /admin/documents).
+
+Fix Transactions > Investments > View Investments > Investment Box > Details > Fix Confirm Agreement:
+Confirm not functioning as confirm, cancel not as canceled/deleted, no recording/ledgering. Fix: In investment_detail.html, buttons <button name="action" value="confirm">Confirm</button> POST updating status='Confirmed', add JournalEntry if model exists (debit Capital, credit Investment), record in DeletedItems if cancel (status='Canceled', reason={'action': 'cancel'}), ledger via session.add(JournalEntry(date=datetime.utcnow(), description='Investment Confirmed/Canceled', amount=investment.amount)).
+
+Fix Investments Page > View Box > Content:
+1-details-payments-must navigate to payments page designated for that viewed user: Add button Payments to page querying transactions for user_id.
+3-contract-Must navigate to contracts page for the viewed user: Add Contracts to contracts page for user.
+4-timeline:remove timeline section: Remove any timeline div/code from templates.
+
+Fix Documents Page > Documents:
+Add view & download buttons: In list, add ViewDownload.
+Property docs: add view/download as pdf: If metadata['type']=='pdf', force download as pdf via response headers in uploads route.
+Delete=must delete the document=fix errors: In DocumentView on_model_delete, delete, commit, flash, handle exceptions.
+
+Fix Accounting Page > Add Info Button for How to Use:
+For admin on Accounts page - Journal Entries - Ledger Exports: Add  using Bootstrap popovers.
+
+Fix Legal Page > ESignatures > Requests > Navigate to Request Page:
+Navigate to request page with request info and functionalities to administrate requests-confirm-cancel: In legal view, button ESign Requests to page listing requests with info (user_id/status), buttons Confirm (update status='Confirmed'), Cancel (status='Canceled').
+
+Fix from User/Investor Login > Edit+Adjust+Fix Errors When Viewing a Property:
+Fix image-not-viewable (images uploaded by admin must be shown clearly): In investor/property_detail.html, render Property Image.
+Fix+adjust+fix error=when viewing a property-attached docs must appear/downloadable=must be attached before signing the contract: In template, list docs with Download {{ doc.metadata.get('name', 'Doc') }}; enforce in investment flow (if not docs, block signing with flash 'Attach docs first').
+
+Fix Jinja UndefinedError 'admin_base_template' is undefined:
+In templates, change {% extends 'admin/master.html' %} (remove custom if causing error), or define app.config['FLASK_ADMIN_SWATCH'] = 'cerulean' for bootstrap, fix traceback by ensuring all extends point to existing files.
+
+Fix Integrity Error When Deleting Property (psycopg2.errors.NotNullViolation on property_id in investments):
+In PropertyView on_model_delete, before delete: session.query(Investment).filter_by(property_id=model.id).update({'property_id': None}), then delete.
+
+
+Paste the following code into main.py (replace existing; assume models/imports as before). Add DeletedItems model.

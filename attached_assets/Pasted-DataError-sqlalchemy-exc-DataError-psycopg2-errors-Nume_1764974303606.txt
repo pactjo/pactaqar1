@@ -1,0 +1,128 @@
+DataError
+sqlalchemy.exc.DataError: (psycopg2.errors.NumericValueOutOfRange) numeric field overflow
+DETAIL:  A field with precision 10, scale 8 must round to an absolute value less than 10^2.
+
+[SQL: INSERT INTO properties (id, title, slug, description, short_description, property_type, address, city, state, country, postal_code, latitude, longitude, funding_target, current_funding, ticket_price, min_investment, max_investment, total_tickets, tickets_sold, expected_roi, expected_rental_yield, investment_term_months, status, featured_image_url, gallery_images, documents_list, content_blocks, extra_fields, payment_link, documents_requested, funding_start_date, funding_end_date, created_by, published_at, created_at, updated_at) VALUES (%(id)s::UUID, %(title)s, %(slug)s, %(description)s, %(short_description)s, %(property_type)s, %(address)s, %(city)s, %(state)s, %(country)s, %(postal_code)s, %(latitude)s, %(longitude)s, %(funding_target)s, %(current_funding)s, %(ticket_price)s, %(min_investment)s, %(max_investment)s, %(total_tickets)s, %(tickets_sold)s, %(expected_roi)s, %(expected_rental_yield)s, %(investment_term_months)s, %(status)s, %(featured_image_url)s, %(gallery_images)s::JSONB, %(documents_list)s::JSONB, %(content_blocks)s::JSONB, %(extra_fields)s::JSONB, %(payment_link)s, %(documents_requested)s::JSONB, %(funding_start_date)s, %(funding_end_date)s, %(created_by)s::UUID, %(published_at)s, %(created_at)s, %(updated_at)s)]
+[parameters: {'id': UUID('3c543365-0b5b-440a-9ea3-9e2182e61e47'), 'title': 'aqaba', 'slug': None, 'description': '123 test ', 'short_description': 'test', 'property_type': 'test', 'address': 'prince hassan street', 'city': 'Aqaba', 'state': 'Jordan', 'country': 'Jordan', 'postal_code': '77110', 'latitude': Decimal('100'), 'longitude': Decimal('200'), 'funding_target': Decimal('10000000'), 'current_funding': Decimal('100'), 'ticket_price': Decimal('100'), 'min_investment': Decimal('100'), 'max_investment': Decimal('10000000'), 'total_tickets': 100, 'tickets_sold': 100, 'expected_roi': Decimal('123'), 'expected_rental_yield': Decimal('10'), 'investment_term_months': 12, 'status': 'FUNDING', 'featured_image_url': None, 'gallery_images': '{}', 'documents_list': '{}', 'content_blocks': '{}', 'extra_fields': '{}', 'payment_link': None, 'documents_requested': '{}', 'funding_start_date': datetime.date(2025, 12, 6), 'funding_end_date': datetime.date(2026, 1, 10), 'created_by': UUID('f63ff21a-94c0-4be6-936f-af668e64e842'), 'published_at': datetime.datetime(2025, 12, 31, 1, 31), 'created_at': datetime.datetime(2025, 12, 6, 1, 31), 'updated_at': datetime.datetime(2025, 12, 6, 1, 31)}]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)
+
+Traceback (most recent call last)
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+self.dialect.do_execute(
+^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 951, in do_execute
+cursor.execute(statement, parameters)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+The above exception was the direct cause of the following exception:
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 1536, in __call__
+return self.wsgi_app(environ, start_response)
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 1514, in wsgi_app
+response = self.handle_exception(e)
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app
+response = self.full_dispatch_request()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request
+rv = self.handle_user_exception(e)
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request
+rv = self.dispatch_request()
+     ^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request
+return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask_admin/base.py", line 89, in inner
+return self._run_view(current_app.ensure_sync(f), *args, **kwargs)
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask_admin/base.py", line 435, in _run_view
+return fn(self, *args, **kwargs)
+       ^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask_admin/model/base.py", line 2331, in create_view
+model = self.create_model(form)
+        ^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask_admin/contrib/sqla/view.py", line 1357, in create_model
+if not self.handle_view_exception(ex):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask_admin/contrib/sqla/view.py", line 1325, in handle_view_exception
+return super().handle_view_exception(exc)
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask_admin/contrib/sqla/view.py", line 1355, in create_model
+self.session.commit()
+^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/scoping.py", line 597, in commit
+return self._proxied.commit()
+       ^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 2030, in commit
+trans.commit(_to_root=True)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "<string>", line 2, in commit
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/state_changes.py", line 137, in _go
+ret_value = fn(self, *arg, **kw)
+            ^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 1311, in commit
+self._prepare_impl()
+^^^^^^^^^^^^^^^^^^^^
+File "<string>", line 2, in _prepare_impl
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/state_changes.py", line 137, in _go
+ret_value = fn(self, *arg, **kw)
+            ^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 1286, in _prepare_impl
+self.session.flush()
+^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 4331, in flush
+self._flush(objects)
+^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 4466, in _flush
+with util.safe_reraise():
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/util/langhelpers.py", line 224, in __exit__
+raise exc_value.with_traceback(exc_tb)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/session.py", line 4427, in _flush
+flush_context.execute()
+^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/unitofwork.py", line 466, in execute
+rec.execute(self)
+^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/unitofwork.py", line 642, in execute
+util.preloaded.orm_persistence.save_obj(
+^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/persistence.py", line 93, in save_obj
+_emit_insert_statements(
+^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/orm/persistence.py", line 1233, in _emit_insert_statements
+result = connection.execute(
+         
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1419, in execute
+return meth(
+       
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/sql/elements.py", line 526, in _execute_on_connection
+return connection._execute_clauseelement(
+       
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1641, in _execute_clauseelement
+ret = self._execute_context(
+      
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1846, in _execute_context
+return self._exec_single_context(
+       
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1986, in _exec_single_context
+self._handle_dbapi_exception(
+^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 2355, in _handle_dbapi_exception
+raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/base.py", line 1967, in _exec_single_context
+self.dialect.do_execute(
+^
+File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 951, in do_execute
+cursor.execute(statement, parameters)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlalchemy.exc.DataError: (psycopg2.errors.NumericValueOutOfRange) numeric field overflow
+DETAIL: A field with precision 10, scale 8 must round to an absolute value less than 10^2.
+
+[SQL: INSERT INTO properties (id, title, slug, description, short_description, property_type, address, city, state, country, postal_code, latitude, longitude, funding_target, current_funding, ticket_price, min_investment, max_investment, total_tickets, tickets_sold, expected_roi, expected_rental_yield, investment_term_months, status, featured_image_url, gallery_images, documents_list, content_blocks, extra_fields, payment_link, documents_requested, funding_start_date, funding_end_date, created_by, published_at, created_at, updated_at) VALUES (%(id)s::UUID, %(title)s, %(slug)s, %(description)s, %(short_description)s, %(property_type)s, %(address)s, %(city)s, %(state)s, %(country)s, %(postal_code)s, %(latitude)s, %(longitude)s, %(funding_target)s, %(current_funding)s, %(ticket_price)s, %(min_investment)s, %(max_investment)s, %(total_tickets)s, %(tickets_sold)s, %(expected_roi)s, %(expected_rental_yield)s, %(investment_term_months)s, %(status)s, %(featured_image_url)s, %(gallery_images)s::JSONB, %(documents_list)s::JSONB, %(content_blocks)s::JSONB, %(extra_fields)s::JSONB, %(payment_link)s, %(documents_requested)s::JSONB, %(funding_start_date)s, %(funding_end_date)s, %(created_by)s::UUID, %(published_at)s, %(created_at)s, %(updated_at)s)]
+[parameters: {'id': UUID('3c543365-0b5b-440a-9ea3-9e2182e61e47'), 'title': 'aqaba', 'slug': None, 'description': '123 test ', 'short_description': 'test', 'property_type': 'test', 'address': 'prince hassan street', 'city': 'Aqaba', 'state': 'Jordan', 'country': 'Jordan', 'postal_code': '77110', 'latitude': Decimal('100'), 'longitude': Decimal('200'), 'funding_target': Decimal('10000000'), 'current_funding': Decimal('100'), 'ticket_price': Decimal('100'), 'min_investment': Decimal('100'), 'max_investment': Decimal('10000000'), 'total_tickets': 100, 'tickets_sold': 100, 'expected_roi': Decimal('123'), 'expected_rental_yield': Decimal('10'), 'investment_term_months': 12, 'status': 'FUNDING', 'featured_image_url': None, 'gallery_images': '{}', 'documents_list': '{}', 'content_blocks': '{}', 'extra_fields': '{}', 'payment_link': None, 'documents_requested': '{}', 'funding_start_date': datetime.date(2025, 12, 6), 'funding_end_date': datetime.date(2026, 1, 10), 'created_by': UUID('f63ff21a-94c0-4be6-936f-af668e64e842'), 'published_at': datetime.datetime(2025, 12, 31, 1, 31), 'created_at': datetime.datetime(2025, 12, 6, 1, 31), 'updated_at': datetime.datetime(2025, 12, 6, 1, 31)}]
+(Background on this error at: https://sqlalche.me/e/20/9h9h)
+The debugger caught an exception in your WSGI application. You can now look at the traceback which led to the error.
+To switch between the interactive traceback and the plaintext one, you can click on the "Traceback" headline. From the text traceback you can also create a paste of it.

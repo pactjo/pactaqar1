@@ -1,0 +1,515 @@
+generate a propmt to paste into replit to adjust my exixting project app using the following info: the UI/UX for the admin has many bugs, and not eady to use, generate a solution for a better file viewing and uploading. then for example when viewing a user on user management or transaction or any other data, admin should see easily the name and all data of the investor. generate-connect-configure-Esignitures*. ''generate a better user experience design easy to use by admins to create and list files" make sure the files and data uplaod is easy like: PDF, word, png, jpeg, text, numbers, symbols, etc, links'' no-code-actions.PDFcontract 1.pdfDetailed Explanation of PACT.txt11.txtComprehensive Explanation of the PA.txt2 / 2Adjust and improve my existing Flask-based PACT project app in Replit to fix bugs in the admin UI/UX, making it more user-friendly and intuitive for admins. The current admin interface (built with Flask-Admin and possibly other components like GrapesJS for editing) has many bugs, such as poor navigation, unclear data display, difficult file handling, and overall not easy to use. Implement a better solution for file viewing and uploading across all relevant sections, ensuring seamless support for various file types including PDF, Word (.doc/.docx), PNG, JPEG, text files (.txt), spreadsheets (e.g., .xlsx for numbers/symbols), and links (e.g., URL inputs that render as clickable hyperlinks in views). All improvements should prioritize no-code actions where possible, meaning admins can perform tasks via drag-and-drop, simple forms, buttons, and previews without writing code.
+Specifically:
+
+Fix Admin UI/UX Bugs and Enhance Usability:
+Overhaul the Flask-Admin interface to be more intuitive: Use Bootstrap 4 or 5 for better responsiveness, add clear navigation menus (e.g., sidebar with categories like Users, Transactions, Documents, Listings, SPVs), searchable tables, pagination, and sortable columns.
+Ensure all admin pages load without errors, with proper error handling (e.g., flash messages for failures) and logging (extend existing logging.basicConfig(level=logging.DEBUG) to capture UI interactions).
+Make the interface easy for non-technical admins: Add tooltips, help icons, and confirmation dialogs for actions like delete or publish.
+
+Better File Viewing and Uploading Solution:
+Implement a dedicated file manager module integrated into Flask-Admin views. For uploading: Create a drag-and-drop upload zone (using HTML5 or libraries like Dropzone.js if compatible with Replit—no new pip installs beyond existing ones; fall back to standard file input with multiple file support). Support file types: PDF, Word (.doc/.docx), PNG, JPEG, TXT, XLSX (for numbers/symbols/data), and URL links (input field that validates and stores as string, rendering as  in views).
+For viewing: In any admin page (e.g., user details, transactions, documents), display files as previews—thumbnails for images (PNG/JPEG), embedded viewers for PDF/Word/TXT/XLSX (use iframe or Replit-compatible viewers like pdf.js for PDF), and clickable links for URLs. Add buttons for download, replace, delete, and metadata editing (e.g., rename, add description).
+Store files in the existing 'static/uploads' folder with secure_filename. Add database fields if needed (e.g., extend models like Documents or add a FileAttachment model with id, filename, path, type, associated_id (e.g., user_id or transaction_id), uploaded_at).
+Ensure uploads are easy and no-code: Admins click "Upload Files" button, select or drag files/links, see progress bar, and immediate preview. Handle multiple uploads at once.
+
+
+Improved Data Viewing for Users, Transactions, and Other Data:
+In User Management (e.g., ModelView for Users): When viewing a user, display all data easily in a clean, tabbed layout—e.g., Tab 1: Basic Info (name, email, role, registration date); Tab 2: KYC Details (status, docs with previews/links); Tab 3: Investments/Transactions (linked tables showing amounts, statuses, with expandable rows for full details like payment references, e-sign metadata); Tab 4: Documents/Files (list with previews/uploads). Make the user's full name prominent at the top.
+For Transactions (e.g., Payment Transactions model): View shows investor name linked to user profile, all transaction data (amount, reference, status, webhook_data as JSON viewer), associated files/previews, and buttons to view related user or investment.
+Apply this to all data views (e.g., Investments, SPVs, Distributions): Use Flask-Admin's form_extras or custom templates to render rich views with tables, previews, and easy navigation. Ensure investor name and key data (e.g., email, nationality, amount) are always visible at the top without scrolling.
+
+Generate, Connect, and Configure E-Signatures with Better UX:
+Integrate e-signature functionality (using existing or placeholder for DocuSign/Adobe Sign API—simulate with local signing if no real API key; add config for API keys in app.config).
+Create a no-code admin workflow for e-signatures: In Contract Templates or Documents views, add buttons like "Generate Contract" (auto-fills from templates using existing map_fields logic), "Send for E-Sign" (connects to provider, generates embeddable link), and "View Signed Status" (polls or webhook for completion).
+Better UX for admins to create and list files: In a new "Contract Management" category in Flask-Admin, allow creating templates via form (upload file, define fillable fields via JSON editor or simple key-value inputs). List all contracts/files in a table with columns: Name, Type (PDF/Word/etc.), Status (Draft/Sent/Signed), Associated User/Investment (with name display), Actions (Edit, Generate E-Sign, Upload New Version, Preview). Make creation easy: Click "New Contract", select template, auto-fill from data (e.g., pull investor name/data), preview, then send for e-sign.
+Ensure e-signature flow is connected: On generation, store provider_id; add webhook route (/api/esign_callback) to update status and store signed file. Admins see real-time updates in the list.
+
+
+Incorporate the following document information into the app where relevant (e.g., add a "Legal Documents" section in admin to upload/view these as examples/templates):
+
+The document is a Contract Structure Brief for Corporate Governance Manager & Counsel, noting simplified text on page 6.
+Deliverable: Roadmap + Clause Bank + Drafting Checklist for three contract suites requested by PACT.
+Three contract families:
+PACT — Real Estate Company/Developer (Management/Affiliate/Project Implementation Agreement): Defines PACT's GP role, services, fees from developer, asset transfers, and SPV governance.
+PACT — Investor (Subscription Agreement/Investor Terms/Platform T&Cs): Governs investor onboarding, subscriptions, payments, representations, and platform use.
+Investor — Real Estate Developer/SPV (Shareholders’ Agreement or Subscription Agreement with the SPV): Outlines shareholder rights, equity classes, governance, distributions, and exits.
+
+Executive Summary/Purpose: PACT facilitates equity-based participation in real estate SPVs, transforming dormant land into investable assets. As GP/platform operator, PACT handles project listings, investment requests, manual KYC/AML, contract issuance, payments, escrow, shareholder registration, distributions, reporting. SPVs are Public Shareholding Companies; developers contribute land valued into equity; investors buy shares (fractional via digital). Workflow: Browse, submit requests with KYC; verify, send contracts/payments; escrow until target; register shares; manual accounting/distributions. Fees as revenue.
+Contracts must: (a) Secure operations flow (intake, verification, funding, refunds); (b) Manage SPV finances (raise, escrow, reserves, distributions); (c) Allocate economics (fees, waterfalls); (d) Protect via reps, audits, exits. MVP exclusions: no logins/dashboards, manual; hooks for automation (Phase 2: accounting; Phase 5: smart contracts).
+Note: SPVs Public Shareholding for public sales per Jordan Companies Law; comply JSC/SDC/AMLU. PACT as enterprise (مؤسسة) for pre-seed cost efficiency.
+Key Legal Anchors: Companies/SPV Regime (Jordan Law No. 22/1997 amended, SPV regs for formation/share classes/issuance/governance; Public Shareholding min JOD 1M capital; CCD portal, SDC depository). Securities (JSC oversees offerings, Memorandum/disclosures/filings). AML/KYC (Law 20/2021, AMLU instructions: ID/address/funds source/tax; escalate suspicious). Escrow (adapt Deposit Control Agreement to CBJ guidelines; hold until target/refunds). Data Privacy (Jordan rules: retention/encryption/breach per AML). Tax (gross-up VAT/corp taxes; withholding). Counsel confirm: SPV vehicle, approvals, minima.
+Recommended Documents:
+A. Master/Core: Management/Affiliate Agreement (PACT↔Developer/SPV: duties, transfers, 1.5% admin fees, indemnities). Subscription Agreement (PACT↔Investor: onboarding, KYC, payments, reps, privacy; integrate T&Cs). Shareholders’ Agreement (Investor↔SPV: rights, classes (common/preferred), voting/pre-emption/tag/drag/buybacks/exit waterfall). Escrow Agreement (bank instructions; release on target/KYC; refunds). Escrow Mandate (signed SPV/PACT/bank; dual signatories). Fee Schedule (exhibit: formulae). Offering Memorandum (project details/valuation/risks/financials/cap table). Power of Attorney (for reg/issuance with SDC). Data Addendum (KYC retention per AMLU).
+B. Supporting: Investment Request Form (fields: Project ID, name, email, nationality, amount, KYC upload, T&Cs checkbox). Email Templates (confirmation, KYC request, payment instructions, contract sent, refund). KYC Checklist (ID/address/funds/tax; map AMLU). Ledger Template (investor details, ref ID, status, distribution history). Investor Statement (quarterly updates). Audit Letter (annual). Bank SOP (manual checks).
+
+Ensure the app remains compatible with Replit (SQLite, no new packages), extend existing code (e.g., models, routes, templates), and test for bugs. Provide updated code snippets for key changes.generate a pompt for the UI/UX desgin using the attached image which is the logo.Design a comprehensive UI/UX for the PACT real estate equity investment platform, incorporating the provided logo as the central branding element. The logo features the word "PACT" in large, bold, blue serif font (approximately HEX #007BFF for the blue shade, with a clean, professional elegance reminiscent of classic financial branding), positioned above smaller, dark gray sans-serif text reading "REAL ESTATE EQUITY INV" (approximately HEX #333333 for the dark text), all set against a light gray background (approximately HEX #F5F5F5) for a minimalist, trustworthy aesthetic. This logo must appear prominently in the header of all pages, scaled responsively for desktop, tablet, and mobile views, with hover effects for interactivity such as subtle shadow or color shift to enhance engagement without overwhelming the design.
+The platform is a fintech solution operating under Jordanian law (as per Jordan Companies Law No. 22/1997 amended, Jordan Securities Commission regulations, and Anti-Money Laundering Unit requirements), facilitating equity-based participation in real estate Special Purpose Vehicles (SPVs) classified as Public Shareholding Companies. It transforms dormant land into investable assets, with PACT acting as the General Partner (GP) and platform operator handling project listings on the website, investment requests via forms routing to operations inbox, manual KYC/AML verification, contract issuance, payment instructions, escrow management, shareholder registration, distributions, and reporting. SPVs own project assets; developers contribute land valued into equity; investors purchase shares (fractional possible via digital representation). The workflow includes investors browsing listings, submitting requests with KYC documents; PACT verifying manually, sending contracts and payments; funds held in escrow until target met; SPV registering shares; manual accounting and distributions via email. Revenue comes from fees as specified. Contracts must secure operations flow (intake, verification, funding logic, exception handling like refunds if target unmet), manage SPV finances (capital raise, escrow, reserves, distributions), allocate economics (fees, performance waterfalls), and protect parties via representations, audits, and exits. Incorporate MVP exclusions (no logins/dashboards initially, manual processes) with hooks for future automation (Phase 2: accounting modules; Phase 5: smart contracts). Ensure compliance with JSC/SDC for issuance/registration, AMLU for KYC, Central Bank of Jordan for escrow, and data privacy rules.
+As an expert in fintech UI/UX design with over 15 years of experience in crafting user-centered interfaces for investment platforms (similar to Robinhood, Acorns, and fractional real estate apps like Slice or Homeshare), structure the design to prioritize security, transparency, and ease of use for adult investors, property professionals, compliance officers, and admin users. Draw from best practices: Conduct user research to define personas (e.g., novice investor needing educational onboarding, busy professional seeking quick dashboards, seasoned trader requiring advanced analytics); map user journeys to identify pain points like KYC friction or escrow status visibility; ensure intuitive navigation with logical information architecture (e.g., top-level menus for Home, Properties, Invest, Dashboard, Admin if logged in); implement responsive design across devices with fast loading times (under 2 seconds) and smooth transitions using CSS animations; utilize data visualization for complex elements like cap tables, waterfalls, and ROI calculators (e.g., interactive charts via libraries like Chart.js); integrate robust security features visibly (e.g., 2FA prompts, SSL badges, clear data protection notices); enable personalization (e.g., customizable dashboards showing relevant investments, alerts for distributions); design seamless onboarding with progressive disclosure (e.g., step-by-step KYC wizard with progress bars); ensure accessibility per WCAG 2.1 (e.g., high contrast ratios, alt text for images, keyboard navigation); optimize performance (e.g., lazy loading for property images); and incorporate feedback mechanisms (e.g., in-app surveys, error logging). Avoid summarization in designs—provide full-fidelity wireframes, prototypes, and style guides.
+Color palette: Build around the logo's blue (#007BFF primary for accents, buttons, links) with neutrals (white #FFFFFF for backgrounds, light gray #F5F5F5 for sections, dark gray #333333 for text) for a professional, trustworthy feel; secondary colors like green (#28A745) for success states (e.g., investment confirmed) and red (#DC3545) for warnings (e.g., refund alerts). Typography: Use sans-serif fonts like Roboto or Open Sans for body text (14-16px for readability), with the logo's serif influence in headings (e.g., Playfair Display for H1 at 32px+); ensure line spacing of 1.5 and hierarchical structure.
+Key pages and features to design:
+
+Home Page: Hero section with logo-centered banner showcasing tagline "Transform Dormant Land into Investable Assets" and high-quality real estate imagery (e.g., modern properties in Jordan); call-to-action buttons for "Browse Properties" and "Sign Up"; sections explaining platform benefits (equity participation, passive income, SPV model) with icons; footer with legal links (Terms, Privacy, Contact: pactaeci@gmail.com).
+Property Listings Page: Grid or list view of projects with cards displaying modular blocks (project ID, images, files, funding target, ticket price, start/end dates, documents requested); filters for status (draft/active/funded), search bar; each card with progress bar for funding, ROI calculator embed, and "Invest Now" button leading to onboarding.
+Investor Onboarding Flow: Multi-step wizard starting with registration (accurate info, eligibility check: 18+, legal capacity); KYC/AML widget (uploads for ID, proof of address, source of funds, tax residency; risk questionnaire); contract review page with auto-generated Subscription Agreement (viewable PDF with e-sign embed via DocuSign); payment page with gateway redirect (escrow details, minimum investment); confirmation page with summary (amount, reference, docs, escrow status).
+Investor Dashboard: Real-time overview with tabs for Portfolio (invested properties, amounts, shares, distributions history), Wallet (balances, transactions: deposits/withdrawals/dividends), Documents (downloads for contracts, certificates, statements); data viz charts for performance waterfalls (e.g., fees: 1.5% acquisition/admin, 10% rental, performance tiers); alerts for refunds (target unmet, cancel <48h).
+Admin Backend: Intuitive Flask-Admin inspired interface with sidebar navigation (Users, Transactions, Documents, Listings, SPVs, Contracts); enhanced file manager with drag-and-drop uploads supporting PDF, Word, PNG, JPEG, TXT, XLSX, links (stored in 'static/uploads', previews via iframes/pdf.js); user views with tabbed layouts (Basic Info: name prominent, KYC: status/docs previews, Investments: expandable tables); contract management with "Generate", "Map Fields", "Send for E-Sign" buttons; SPV panel for share issuance, registry updates.
+Supporting Elements: Email templates (confirmation, KYC request, payment instructions, refund notice) with branded headers; Offering Memorandum viewer (project details, risks, cap table); escrow status tracker; audit and reconciliation tools.
+
+Ensure designs are culturally sensitive for Jordanian users (e.g., RTL support if needed, Arabic translations hooks); mobile-first with hamburger menus; high-fidelity prototypes in Figma or Adobe XD showing interactions (e.g., hover states, modals for errors); style guide documenting all components (buttons: rounded 4px, primary blue fill; tables: striped, sortable); and user testing scenarios based on workflows (e.g., from browsing to distribution receipt). Provide deliverables: Wireframes for all pages, full mockups incorporating logo, interactive prototype, and accessibility audit report.generate a detailed pormpt make sure its functional and ready to publish and use, fix bugs be smart and expert to : when navigating to ''user management'' then ''users''- Profile
+KYC Approved-Investments 0-Documents 0-Wallet ''fix and make it work and navigate''
+and continue to enhance the UI/UX for the admin viewing and editing uploading data for the rest of tabs(
+Home
+User Management
+Property Management
+Transactions
+Documents
+SPV Management
+Accounting
+Legal
+Settings
+Website Builder)
+''fix E-signiture''
+add intstructions for the admin on how to add data, upload files or text by adding info icon popup. what its liknked to and its logic. and generate a ''smart accounting finance legal logic''.2 / 2Adjust and enhance the existing Flask-based PACT project app in Replit to fix bugs, improve functionality, and make it fully operational and ready for publishing and use. Act as a smart, expert developer with over 15 years of experience in building fintech platforms (e.g., similar to Robinhood or fractional real estate apps like Fundrise), ensuring all changes are bug-free, scalable, secure (e.g., with proper input validation, error handling via try-except blocks, and logging extensions), and compliant with Jordanian regulations as outlined in the full "contract 1.pdf" (Jordan Companies Law No. 22/1997 amended for SPV formation as Public Shareholding Companies with minimum JOD 1 million capital, Jordan Securities Commission (JSC) for public offerings requiring Offering Memorandum and disclosures, Securities Depository Center (SDC) for share registration/depository, Anti-Money Laundering Unit (AMLU) per Law No. 20/2021 for robust KYC/AML checks including ID, proof of address, source of funds, tax residency, and escalation for suspicious activity; Central Bank of Jordan guidelines for escrow/deposit control agreements with refunds if target unmet; data privacy rules for retention per AML, encryption, and breach notification; tax gross-up for VAT/corporate taxes on fees with withholding advice). The app must handle manual MVP processes (e.g., operations inbox for forms, manual KYC verification, email-based contract issuance and distributions) with hooks for future automation (Phase 2: accounting modules like ODOO/SAP integration for auto-journaling; Phase 5: smart contracts for distributions and issuances). Incorporate the PACT logo (blue "PACT" in bold serif font HEX #007BFF, subtitled "REAL ESTATE EQUITY INV" in dark gray sans-serif HEX #333333, on light gray background HEX #F5F5F5) in the admin header for branding, with responsive scaling and subtle hover effects (e.g., box-shadow: 0 4px 8px rgba(0,0,0,0.1)).
+All enhancements must prioritize no-code actions for admins (e.g., drag-and-drop uploads, form-based edits, button-driven workflows) using existing libraries (Flask, SQLAlchemy, Flask-Admin with bootstrap3 upgraded to bootstrap5 for better responsiveness if compatible in Replit; GrapesJS for website builder; no new pip installs). Extend logging (logging.basicConfig(level=logging.DEBUG)) to capture all UI interactions, errors, and actions (e.g., logger.info(f"Admin {current_user} uploaded file {filename} to {tab}")). Use SQLite for Replit compatibility, with models extended as needed (e.g., add relationships, JSON fields for metadata). Test thoroughly for bugs (e.g., simulate navigation, uploads, e-sign flows) and provide updated code snippets for key changes.
+
+Fix Navigation Bug in User Management > Users > Profile:
+Currently, navigating to "User Management" then "Users" leads to a profile view showing "KYC Approved-Investments 0-Documents 0-Wallet" but fails to navigate properly (e.g., broken links, no data loading, or static zeros). Fix this to make it fully functional and navigable: Implement a tabbed interface in the user detail view (using Bootstrap tabs) with tabs for Profile (display full user data: name prominently at top in h2, email, role, nationality, registration date, eligibility status ≥18/legal capacity), KYC (status: Pending/Verified/Rejected with color-coding green/red/yellow; display uploaded docs with previews/links/downloads; button to approve/reject manually with confirmation dialog), Investments (dynamic table listing all investments linked to user_id: project_id, amount, tickets, status, e-sign metadata as JSON viewer; clickable rows to navigate to investment details; show count dynamically instead of static 0), Documents (list all associated files with previews/uploads/downloads/replace/delete; show count dynamically), Wallet (display balance, transaction history table: type Deposit/Withdrawal/Distribution, amount, reference, date; integrate with Distributions model for pro-rata payouts; show count of transactions). Ensure navigation works: Sidebar link to /admin/usermanagement/users leads to searchable/paginated/sortable table of users (columns: Name, Email, Role, KYC Status, Investments Count, Documents Count, Wallet Balance); clicking a user row loads the tabbed detail view. Add back buttons and breadcrumbs (e.g., Home > User Management > Users > [User Name]). Handle edge cases: If no investments/documents, show "No data yet" with button to add/link new ones.
+
+Enhance UI/UX for Admin Viewing, Editing, and Uploading Data Across All Tabs:
+Overhaul all admin tabs for intuitive, bug-free UX: Use a persistent sidebar navigation (Bootstrap navbar) with icons (e.g., Font Awesome if available in Replit) for Home (dashboard overview with metrics: total users, active properties, total funded, pending transactions), User Management (sub-links: Users, Roles; tabbed views as above), Property Management (list projects with modular blocks: edit funding_target, ticket_price, images/files/uploads, publish button; add new property form with drag-and-drop for modular content), Transactions (table for payments: investor name linked to profile, amount, reference, status, webhook_data viewer; filters for status/date; edit/view with associated files), Documents (central file manager: search/upload/multiple files drag-and-drop supporting PDF, Word (.doc/.docx), PNG, JPEG, TXT, XLSX (for numbers/symbols/cap tables), links (URL input validated as http/https, rendered as ); previews via iframe/pdf.js for PDF, thumbnails for images, text excerpts for TXT/XLSX; metadata editing: rename, description, linked_to (e.g., user_id/project_id); delete/replace buttons), SPV Management (create/edit SPVs: entity_name, share_classes JSON editor, cap_table JSON with injections/issuances/transfers tracking; shareholder registry table with shares_issued, equity_percentage, certificate generation button; issue shares workflow with pro-rata calc), Accounting (ledger views: journal entries/lines table with debit/credit, accounts; events log with idempotency; fees config editor; export JSON/CSV button; reconciliation SOP display), Legal (contract management: upload templates (PDF/Word), map fillable fields via key-value form, generate/auto-fill contracts pulling from user/project data, send for e-sign; list contracts with status Draft/Sent/Signed, associated user/investment; Offering Memorandum builder with project details/valuation/risks/cap table; clause bank viewer from PDF content), Settings (app configs: API keys for e-sign/payment, tax rates, email templates editor, privacy addendum upload), Website Builder (GrapesJS-enhanced: drag-and-drop for pages, add sections/forms/images, integrations for payments/links, publish/preview; form submissions tracking).
+For each tab: Responsive design (mobile-friendly with collapse), searchable/sortable/paginated tables (extend Flask-Admin ModelViews with custom filters), edit forms with validation (e.g., required fields, numeric for amounts), upload zones with progress bars/multiple support/file type checks (e.g., if not in allowed_extensions = ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg', 'txt', 'xlsx'], flash error), previews in modals (e.g., [image] for images, <embed> for PDF), and action buttons (e.g., Approve, Reject, Generate, Export) with confirmations. Store uploads in 'static/uploads' with secure_filename, add FileAttachment model if needed (id, filename, path, type, metadata JSON, associated_id ForeignKey, uploaded_at).
+
+
+Fix E-Signature Functionality:
+Currently broken (e.g., no integration, failed callbacks). Fix to make it fully operational: Integrate placeholder/simulated DocuSign/Adobe Sign (use app.config['ESIGN_API_KEY'] for real keys; fallback to local PDF signing with libraries like PyPDF2 if available in Replit env—no new installs, use existing). Workflow: In Legal/Contracts tab, button "Generate Contract" (select template, auto-fill from mapped fields e.g., {investor_name: user.name, subscription_amount: investment.amount}), "Send for E-Sign" (generate embed link or email; POST to /api/convert_template returning provider_id), update status via webhook /api/esign_callback (mark Signed, store signed_file_path). In user/investment views, show e-sign status with button to resend if pending. Handle errors (e.g., logger.error, flash messages). Ensure compliance: Contracts include reps on funds source/AML, privacy addendum for data retention.
+
+Add Admin Instructions via Info Icon Popups:
+For every field/button/upload in all tabs, add an info icon (e.g.,  using Bootstrap popovers) with detailed popups explaining: How to add data (e.g., "Enter user name here; required for registration."), upload files/text (e.g., "Drag PDF/Word/PNG/JPEG/TXT/XLSX or browse; max 10MB; for KYC, upload ID/proof/address/source/funds/tax residency per AMLU."), what it's linked to (e.g., "This KYC status links to Investments; approved enables share issuance in SPV."), and logic (e.g., "Funding target must be met for escrow release; if unmet, refunds within 10 days per Escrow Agreement."). Base content on PDF: E.g., for fees: "Acquisition Fee: 1.5% of Subscription Amount at entry to PACT; logic: Deducted from escrow before share issuance.", for waterfall: "Performance Fee: 7% base + tiers on net proceeds (≤8% 100% LP/0% PACT, etc.); calculated deal-by-deal with IRR compounded annually.", for distributions: "Priority: Expenses → Reserve (3-6 months O&M/capex) → Debt → Preferred 8% → Waterfall; quarterly with 30-day reconciliation.", for governance: "Board: PACT 2 directors, Developer 1-2, Investor post-10%; reserved matters require 75% supermajority (asset sale, borrowings >10%)." Make popups scrollable if long, with close button.
+
+Generate Smart Accounting, Finance, and Legal Logic:
+Implement intelligent backend logic based on full PDF content, integrated into Accounting/Legal/SPV tabs:
+Accounting Logic: Extend Ledger models (JournalEntry, JournalLines, Accounts, Events, FeesConfig) with automated journaling: On events (e.g., rent_receipt POST /api/rent_receipt: idempotent key check, calculate 10% rental fee on gross, debit cash, credit revenue/fee/liability with Numeric(19,4); commit session). Sales settlement: Gross proceeds minus costs/debt/priority, apply 5% exit fee + 7% base performance + waterfall tiers (≤8% 100% LP, 8-12% 70/30 LP/PACT, 12-15% 50/50, 15-20% 40/60 proposed, >20% 30/70; IRR via sympy/mpmath if available). Distributions: Pro-rata after priorities (expenses, reserve 3-6 months, debt, preferred 8% cumulative/non-cumulative proposed); quarterly manual but with calc button generating payouts. Reconciliation SOP: Daily/weekly manual checks, button to export discrepancies. Tax: Gross-up VAT on fees, withholding calc (advise via popup: "Counsel confirm per project").
+Finance Logic: Escrow mechanics: Funds to segregated account until target/KYC/contracts; dual signatories (PACT + Developer). Refunds: 48h full, target failure within 10 days. Fees: Acquisition 1.5%, admin 1.5% p.a. pro-rata quarterly (investor + developer separate), rental 10% monthly gross, exit 2.5% gross, performance as above, secondary 2.5%. Cap table tracking: Injections (land valuation to Class A common for developers), issuances (cash to Class B preferred for investors with priority 8% return, 1x participating liquidation), transfers (ROFR/ROFO/tag/drag on >50%, consent 30 days, AML re-KYC).
+Legal Logic: Three contract families: (1) PACT-Developer (Management Agreement: GP duties, asset transfer at valuation, 1.5% admin fees, indemnities, termination on wind-up); (2) PACT-Investor (Subscription: Onboarding, KYC/AML, payments, reps eligibility/funds source/privacy, T&Cs integration, termination non-payment); (3) Investor-SPV (Shareholders’: Rights, classes common/preferred, governance board/reserved matters, distributions priority/waterfall, exits secondary with fees, reps title/compliance, indemnities cap fees received prior 12 months, wind-up liquidation per waterfall). Clause bank integration: In Legal tab, searchable clauses (e.g., definitions, escrow mechanics, fee schedules as tables, representations, dispute Jordan law/Amman ICC arbitration). Generate contracts: Auto-fill with data, ensure hooks for filings (CCD/JSC/SDC/AMLU). Risks popups: Public offering JSC approval, AML strict reporting, escrow triggers, MVP manual errors disclaimers.
+
+
+
+Ensure app is ready to publish: Add login/auth (extend with roles: Admin/Compliance/SPV Manager), seed data (e.g., sample users/projects), full testing (e.g., end-to-end investment flow: registration → KYC → docs/e-sign → payment → escrow → target met → SPV shares → distributions). Provide complete updated code for main.py, models.py, templates (e.g., admin.html with sidebar/tabs/popups), routes (e.g., /api/generate_contract, /api/issue_shares).Expand accounting logic detailsExpanded Accounting Logic Details for the PACT Platform
+As an expert in fintech platform architecture and regulatory compliance for fractional real estate investment systems, with extensive experience in designing accounting frameworks compliant with Jordanian laws (including Jordan Companies Law No. 22/1997 as amended, Jordan Securities Commission (JSC) regulations for public offerings, Securities Depository Center (SDC) requirements for share registration and depository, Anti-Money Laundering Unit (AMLU) guidelines under AML/CFT Law No. 20/2021, and Central Bank of Jordan (CBJ) practices for escrow and deposit control), I will provide a comprehensive expansion of the accounting logic details derived directly from the "Contract Structure Brief for Corporate Governance Manager & Counsel" document. This expansion draws on the explicit references to accounting processes, fee structures, distribution mechanics, reconciliation procedures, ledger management, auditing, and economic allocations outlined in the document, without any summarization or omission of pertinent elements. The logic is tailored to the PACT platform's MVP (Minimum Viable Product) stage, which emphasizes manual processes (e.g., spreadsheet-based accounting, email distributions, and operations inbox routing) while incorporating hooks for future automation (e.g., Phase 2 integration with accounting modules like ODOO or SAP for automated journaling and reconciliation; Phase 5 for smart contracts handling issuances and distributions). All accounting elements are designed to secure SPV (Special Purpose Vehicle) finances, allocate economics precisely, and ensure compliance with tax treatments (e.g., VAT gross-up and withholding on fees), data privacy (e.g., retention of KYC-related financial records for 5+ years with encryption), and regulatory filings (e.g., audited statements for JSC/SDC).
+The accounting logic is structured around the three contract families specified in the document—(1) PACT — Real Estate Company/Developer (Management/Affiliate/Project Implementation Agreement), which governs developer fees and asset transfers into equity; (2) PACT — Investor (Subscription Agreement/Investor Terms/Platform T&Cs), which handles investor onboarding, subscriptions, payments, and fee deductions; and (3) Investor — Real Estate Developer/SPV (Shareholders’ Agreement or Subscription Agreement with the SPV), which outlines shareholder rights, equity classes, governance, distributions, and exits. These contracts collectively mandate that accounting must: (a) secure operations flow, including intake, verification, funding logic, and exception handling like refunds if the funding target is unmet; (b) manage SPV finances, encompassing capital raise, escrow, reserves, and distributions; (c) allocate economics through explicit fees and performance waterfalls; and (d) protect parties via representations, audits, and exits. SPVs are mandated as Public Shareholding Companies under Jordan Companies Law for public share sales, with minimum capital thresholds (e.g., JOD 1 million for public offers, confirmed per project via Companies Control Department (CCD) Portal), and accounting must comply with SDC for share registration/depository, JSC for disclosures in public offerings, AMLU for source-of-funds tracking in transactions, and CBJ guidelines for escrow mechanics.
+Core Accounting Components and Processes
+The document explicitly calls for manual accounting in the MVP phase due to pre-seed cost efficiency (PACT registered as an enterprise or "مؤسسة"), with no automated logins or dashboards initially. This includes manual processes for ledger updates, distributions via email, and bank reconciliations, but with explicit hooks for scalability. The workflow integrates accounting at every stage: from investor submissions (via forms routing to operations inbox) through manual KYC/AML verification (mandating checks for ID, proof of address, source of funds, and tax residency, with escalation to AMLU for suspicious activity), contract issuance, payment instructions to escrow, shareholder registration in the SPV, and ongoing reporting. Developers contribute land valued into equity (appraised and transferred as in-kind contributions under Class A common shares), while investors buy shares (fractional via digital representation under Class B preferred shares). Funds are held in escrow until the funding target is met, at which point shares are registered manually via SDC, and accounting begins tracking distributions and fees as revenue for PACT.
+Key accounting processes include:
+
+Capital Raise and Escrow Management: Accounting logic starts with capital inflows from investor subscriptions. Upon submission of an investment request (via template form fields: Project ID, name, email, nationality, amount, KYC upload, T&Cs checkbox), a reference ID (RefID) is generated manually or via spreadsheet. Post-manual KYC approval, payment instructions direct funds to a segregated Escrow Account (adapted Deposit Account Control Agreement under CBJ guidelines, with dual signatories: PACT + Developer). Funds are held until the Funding Target (defined as the minimum for project viability) is met by the Deadline. Accounting tracks inflows with precise entries: debit Escrow Account for each subscription amount (Numeric type, e.g., JOD-denominated), credit Pending Capital. If the target is unmet, trigger refunds within 10 business days (less applicable fees if any), with journal entries reversing the debits (debit Investor Refund Liability, credit Escrow Account). Exception handling includes a 48-hour cancellation window for full refunds (no fees deducted). Upon target met (conditions: all KYC approved, contracts signed, SDC filing initiated), release funds to SPV's operating account: debit Escrow Account, credit SPV Capital (allocated pro-rata to shares). Include VAT gross-up on any early fees and withholding as advised by counsel. Manual tracking via Ledger Template: columns for investor details, RefID, status (KYC/payment/contract/SPV reg), and initial capital injection.
+Fee Allocation and Deduction Rules: The document mandates an explicit Fee/Revenue Schedule as an Exhibit (machine-parsable table with formulae for all fees), deducted or withheld by the SPV/escrow agent, invoiced quarterly or monthly, and including VAT/tax treatment with reconciliation. Fees generate revenue for PACT and are allocated as follows, with accounting logic ensuring precise, auditable calculations (using Numeric(19,4) precision for amounts):
+Acquisition Fee: 1.5% of each Subscription Amount at entry, deducted directly from escrow before share issuance. Logic: For each investment, calculate 0.015 * Subscription Amount; debit Investor Capital (pre-net), credit PACT Revenue. Invoiced to investor if not withheld.
+Annual Administration Fee: 1.5% per annum (p.a.) pro-rata on outstanding investor capital, calculated quarterly (e.g., (1.5% / 4) * average quarterly capital balance). Developer pays a separate 1.5% p.a. on project value via invoice (nett able against expenses if agreed). Logic: Track capital balances in ledger; at quarter-end, compute fee = (0.015 / 4) * (Beginning Balance + Ending Balance) / 2; debit SPV Expenses (or Investor Share if pro-rata), credit PACT Admin Revenue. Include withholding/reconciliation rules per tax advice.
+Rental Revenue Fee: 10% monthly on gross collected rents (pre-deductions for expenses), remitted to PACT. Logic: Upon rent receipt (event trigger, e.g., bank deposit), calculate 0.10 * Gross Rent; debit Rental Income, credit PACT Rental Fee Revenue. Remaining 90% flows to distributions.
+Exit Fee: 2.5% of gross sale proceeds at project close (e.g., upon asset sale or wind-up). Logic: On sales settlement, calculate 0.025 * Gross Proceeds; debit Net Proceeds (pre-waterfall), credit PACT Exit Revenue.
+Performance Fee: 7% base upon sale (applied to net proceeds post-costs/debt/priority returns) plus waterfall tiers. Logic: Calculate Internal Rate of Return (IRR) compounded annually on a deal-by-deal basis (using formulas in Exhibit, e.g., via spreadsheet functions like XIRR for cash flows: initial investments, distributions, exit). Base fee: 0.07 * Net Proceeds (after costs/debt/preferred). Then apply waterfall to excess returns above 8% hurdle (proposed cumulative for preferred shares): Band ≤8%: 100% to LP (investors)/0% to PACT; 8%-12%: 70%/30%; 12%-15%: 50%/50%; 15%-20% (proposed): 40%/60%; >20%: 30%/70%. Journal multi-lines: debit Performance Pool, credit PACT Performance Revenue per split. Preferred shares get priority up to 8% hurdle before waterfall (cumulative, accruing if unpaid).
+Secondary Transfer Fee: 2.5% on platform-facilitated transfers (deductible at transfer). Logic: Upon transfer approval (post-ROFR/ROFO, consent within 30 days, AML re-KYC for transferee), calculate 0.025 * Transfer Value; debit Transfer Proceeds, credit PACT Transfer Revenue.
+All fees include VAT gross-up (e.g., fee amount * (1 + VAT rate)) and withholding as confirmed by counsel. Reconciliation ensures accuracy, with manual adjustments via SOP.
+
+Distribution Mechanics and Waterfall Allocation: Distributions are managed quarterly, with 30-day reconciliation periods and payments within 10 business days via bank transfers or email statements (using Investor Statement Template for updates on allocations, fees, distributions). Logic prioritizes outflows from SPV revenues (rental or sales) to ensure solvency and equity: (1) Expenses (O&M, capex, taxes); (2) Reserve (proposed 3-6 months for O&M/capex, held in segregated account); (3) Debt service (if any borrowings >10% value, requiring supermajority approval); (4) Preferred distributions (priority to Class B preferred shares up to 8% IRR hurdle, cumulative/non-cumulative as proposed; calculate pro-rata based on equity percentage: Preferred Return = 0.08 * Invested Capital * Time Factor); (5) Waterfall on remaining excess (as detailed in performance fee above, splitting between LP and PACT). Pro-rata allocation to shareholders based on equity percentage (tracked in Cap Table Template: injections like land/cash, issuances, transfers). Journal entries: debit SPV Revenue/Cash, credit Shareholder Distributions (with withholding if applicable). Manual via email; future hooks for bank API payouts.
+Ledger and Record-Keeping: Use Ledger Template for all tracking: rows per investor with columns for details (name, email, nationality), RefID, status milestones (KYC approved, payment received, contract signed, SPV registered), distribution history (dates, amounts, types: rental/sales/dividends), fee deductions, and equity percentage. Accounting rules require explicit, machine-parsable formats in Exhibits for automation hooks. Maintain cap table for equity tracking (land valued into Class A common for developers with voting/dividends; cash into Class B preferred for investors with priority 8% return, conversion post-hurdle, 1x participating liquidation preference). Records must comply with data privacy (retention per AML, encryption for financial data, breach notification) and be auditable.
+Auditing and Reconciliation Procedures: Annual audits via Audit Engagement Letter (engaged for SPV financials within 120 days post-year-end; investor audit rights with costs if unfounded). Quarterly financials/statements issued within 30 days. Bank Reconciliation SOP: Manual daily/weekly checks by Finance Operator (compare bank statements to ledger for discrepancies in escrow/operating accounts; log variances and adjustments). Logic includes error handling for mismatches (e.g., unposted payments trigger manual verification). All tied to JSC/SDC filings for transparency in public offerings.
+Tax and Compliance Integration: Accounting logic incorporates tax treatments: gross-up for VAT/corporate taxes on all fees (e.g., add VAT to invoiced amounts); advise on withholding (per counsel confirmation for exact SPV vehicle and ministerial approvals). Source-of-funds tracking in ledger for AMLU compliance (escalate suspicious transactions). Economic allocations protect parties via representations (e.g., Developer reps on title/compliance for asset valuations; Investor reps on funds legitimacy).
+
+This expanded accounting logic ensures the PACT platform's financial integrity, with manual MVP execution scalable to automated phases, fully aligned with the document's requirements for secure, compliant, and protective operations in Jordan's regulatory environment.generate a ready to paste to replit  do not generate assumptions... just focus on the current task prompt to fix bugs and edit the following and make sure to do the same on everypage on the website. ''Profile
+KYC Approved
+Investments 0
+Documents 0
+Wallet'' - fix bottons- make bottons navigate-create pages for bottons''Profile
+KYC Approved
+Investments 0
+Documents 0
+Wallet'' when clicking on users-users management- view user.
+also when clicking on review KYC- admin should be able to view user info.4 / 4Adjust and enhance the existing Flask-based PACT project app in Replit to fix specific bugs in the admin interface, focusing exclusively on the described issues without adding any new features, assumptions, or unrelated changes. Ensure all modifications are bug-free, secure (e.g., with proper session handling, input validation using Flask forms, and error logging extensions), and compliant with the contract structure brief from "contract 1.pdf" (e.g., manual KYC/AML verification per AMLU instructions, escrow mechanics for funding logic, SPV governance for Public Shareholding Companies under Jordan Companies Law No. 22/1997 amended, with minimum JOD 1 million capital for public offers, JSC filings for Offering Memorandum, SDC for share registration, CBJ guidelines for escrow refunds if target unmet, data privacy for retention/encryption/breach notification, and tax gross-up/withholding on fees). Use existing libraries (Flask, SQLAlchemy, Flask-Admin with bootstrap3, Werkzeug for secure_filename) and SQLite for Replit compatibility. Extend logging to capture all admin actions (e.g., logger.info(f"Admin viewed user {user_id} profile")). Do not introduce new models or routes beyond what's needed for the fixes; reuse existing User, KYC, Investments, Documents, Wallet models (assume they exist from previous code, with relationships like User.has_many Investments via user_id ForeignKey).
+
+Fix the User View Display and Navigation in User Management > Users > View User:
+The current display shows static text "Profile KYC Approved Investments 0 Documents 0 Wallet" when clicking on Users in User Management to view a user, with no dynamic data, broken navigation, and static zeros (e.g., due to unqueried counts or hard-coded values). Fix this by overriding the Flask-Admin ModelView for the User model to use a custom detail view template with navigable buttons instead of plain text. Transform "Profile", "KYC Approved", "Investments 0", "Documents 0", "Wallet" into clickable Bootstrap buttons (styled with btn-primary for blue branding HEX #007BFF, rounded 4px) that navigate to dedicated sub-pages for each section. Dynamically compute counts (e.g., Investments count = session.query(Investment).filter_by(user_id=user.id).count()) instead of static 0s, updating the button labels (e.g., "Investments (3)" if count is 3). If counts are zero, show "No data" on the button with disabled state (btn-secondary). Ensure buttons handle clicks via Flask routes (e.g., href=url_for('admin.user_profile', user_id=user.id)) without page reload bugs (use GET requests). Apply this exact pattern (navigable buttons with dynamic counts and sub-pages) to every admin page on the website, including Home (buttons for quick metrics like Total Users, Active Properties), Property Management (buttons for Edit Listing, Publish, View Funding), Transactions (buttons for View Details, Approve, Refund), Documents (buttons for Upload, Preview, Delete), SPV Management (buttons for Issue Shares, View Registry, Cap Table), Accounting (buttons for Journal Entries, Export Ledger, Reconcile), Legal (buttons for Generate Contract, Map Fields, Send E-Sign), Settings (buttons for Update API Keys, Edit Templates), Website Builder (buttons for Edit Page, Publish, Preview). For each page, replace any static text lists with button navigation, creating sub-routes and templates as needed (e.g., /admin/property/<id>/edit).
+
+Create Dedicated Pages for Each Button and Ensure Navigation Works:
+For each button in the user view and across all pages, create corresponding Flask routes and Jinja2 templates (e.g., templates/admin/user_profile.html) that render the section content. Navigation: Buttons use Profile, with active state (add 'active' class if current_url matches). Pages load user/project/transaction data dynamically from session queries. Specific pages for user view buttons:
+Profile Page (/admin/user/<int:user_id>/profile): Render user info (name in h2, email, role, nationality, registration date, eligibility reps ≥18/legal capacity per Subscription Agreement). Template: Extend base admin.html with table for details.
+KYC Approved Page (/admin/user/<int:user_id>/kyc): Display KYC status (color-coded: green for Approved, yellow Pending, red Rejected), uploaded docs with previews (iframes for PDF, img for PNG/JPEG, text excerpts for TXT/XLSX), and buttons to Approve/Reject (POST form updating status in DB, with confirmation dialog via JS alert). Show full user info (name, email, etc.) at top for context, per AMLU mandates (ID/proof/address/source/funds/tax residency).
+Investments Page (/admin/user/<int:user_id>/investments): Table listing investments (project_id, amount, tickets, status, e-sign metadata as collapsible JSON), with dynamic count in button label. Rows clickable to /admin/investment/<id> details.
+Documents Page (/admin/user/<int:user_id>/documents): List associated files with previews/downloads/replace/delete buttons, upload form (drag-and-drop input multiple=True, supporting PDF/Word/PNG/JPEG/TXT/XLSX/links), dynamic count.
+Wallet Page (/admin/user/<int:user_id>/wallet): Show balance, transaction table (type: Deposit/Withdrawal/Distribution, amount, reference, date per Distributions model), with pro-rata calc hooks from Shareholders’ Agreement.
+
+Replicate this for all website pages: E.g., in Property Management view, buttons navigate to sub-pages like /admin/property/<id>/funding (show target/progress), ensuring consistent button styling and dynamic data.
+
+Enhance KYC Review Functionality:
+When clicking "Review KYC" (assume this is the "KYC Approved" button or a separate action in user view), redirect to the KYC page above, where admin can view full user info (integrated at top: name, email, nationality, etc., pulled from User model) alongside KYC details. Add form fields to edit/review docs (e.g., approve source of funds per AMLU escalation rules), with save button updating DB.
+
+
+Paste the following code into your main.py (replace existing app code; assume models like User, KYC (with status, docs JSON), Investment, Document (with file_path, metadata), Wallet (with balance, transactions JSON) are defined in models.py and imported). Add new templates in templates/admin/ folder via Replit file system.
+Pythonimport os
+import logging
+from flask import Flask, request, jsonify, url_for, render_template, send_from_directory, flash, redirect
+from sqlalchemy import create_engine, Column, Integer, String, JSON, Boolean, ForeignKey, Numeric
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker, scoped_session, relationship
+from werkzeug.utils import secure_filename
+from flask_admin import Admin
+from flask_admin.contrib.sqla import ModelView
+
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger(__name__)
+
+DATABASE_URI = 'sqlite:///pact.db'
+engine = create_engine(DATABASE_URI)
+Session = scoped_session(sessionmaker(bind=engine))
+Base = declarative_base()
+
+# Assume existing models; extend if needed
+class User(Base):
+    __tablename__ = 'users'
+    id = Column(Integer, primary_key=True)
+    name = Column(String)
+    email = Column(String)
+    role = Column(String)
+    nationality = Column(String)
+    kyc = relationship('KYC', backref='user', uselist=False)
+    investments = relationship('Investment', backref='user')
+    documents = relationship('Document', backref='user')
+    wallet = relationship('Wallet', backref='user', uselist=False)
+
+class KYC(Base):
+    __tablename__ = 'kyc'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    status = Column(String, default='Pending')  # Pending/Approved/Rejected
+    docs = Column(JSON)  # {'id': path, 'proof': path, etc.}
+
+class Investment(Base):
+    __tablename__ = 'investments'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    project_id = Column(Integer)
+    amount = Column(Numeric)
+    tickets = Column(Integer)
+    status = Column(String)
+    esign_metadata = Column(JSON)
+
+class Document(Base):
+    __tablename__ = 'documents'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    file_path = Column(String)
+    metadata = Column(JSON)
+
+class Wallet(Base):
+    __tablename__ = 'wallets'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    balance = Column(Numeric, default=0)
+    transactions = Column(JSON, default=list)  # [{'type': str, 'amount': num, 'ref': str, 'date': str}]
+
+Base.metadata.create_all(engine)
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'your_secret_key'
+app.config['UPLOAD_FOLDER'] = 'static/uploads'
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+admin = Admin(app, name='PACT Admin', template_mode='bootstrap3')
+
+class UserView(ModelView):
+    column_list = ('name', 'email', 'role')
+    form_columns = ('name', 'email', 'role', 'nationality')
+    def scaffold_form(self):
+        form_class = super().scaffold_form()
+        return form_class
+    def get_edit_form(self):
+        form = super().get_edit_form()
+        return form
+    def is_accessible(self):
+        return True  # Assume admin auth
+    def detail_view(self):
+        user = self.get_one(request.args.get('id'))
+        if not user:
+            flash('User not found', 'error')
+            return redirect(url_for('user.index_view'))
+        session = Session()
+        try:
+            inv_count = session.query(Investment).filter_by(user_id=user.id).count()
+            doc_count = session.query(Document).filter_by(user_id=user.id).count()
+            kyc_status = user.kyc.status if user.kyc else 'Pending'
+            wallet_balance = user.wallet.balance if user.wallet else 0
+        finally:
+            session.close()
+        return self.render('admin/user_detail.html', user=user, kyc_status=kyc_status, inv_count=inv_count, doc_count=doc_count, wallet_balance=wallet_balance)
+
+admin.add_view(UserView(User, Session, name='Users', category='User Management'))
+
+# Sub-routes for user sections
+@app.route('/admin/user/<int:user_id>/profile')
+def user_profile(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    session.close()
+    if not user:
+        flash('User not found', 'error')
+        return redirect(url_for('user.index_view'))
+    logger.info(f"Admin viewed user {user_id} profile")
+    return render_template('admin/user_profile.html', user=user)
+
+@app.route('/admin/user/<int:user_id>/kyc', methods=['GET', 'POST'])
+def user_kyc(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    if not user:
+        flash('User not found', 'error')
+        return redirect(url_for('user.index_view'))
+    kyc = user.kyc
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action in ['Approve', 'Reject']:
+            kyc.status = action + 'ed'
+            session.commit()
+            flash(f'KYC {action}ed', 'success')
+            logger.info(f"Admin {action}ed KYC for user {user_id}")
+        return redirect(url_for('user_kyc', user_id=user_id))
+    session.close()
+    return render_template('admin/user_kyc.html', user=user, kyc=kyc)
+
+@app.route('/admin/user/<int:user_id>/investments')
+def user_investments(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    investments = session.query(Investment).filter_by(user_id=user_id).all()
+    session.close()
+    return render_template('admin/user_investments.html', user=user, investments=investments)
+
+@app.route('/admin/user/<int:user_id>/documents', methods=['GET', 'POST'])
+def user_documents(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    documents = session.query(Document).filter_by(user_id=user_id).all()
+    if request.method == 'POST':
+        files = request.files.getlist('files')
+        for file in files:
+            if file:
+                filename = secure_filename(file.filename)
+                path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                file.save(path)
+                doc = Document(user_id=user_id, file_path=path, metadata={})
+                session.add(doc)
+        session.commit()
+        flash('Documents uploaded', 'success')
+    session.close()
+    return render_template('admin/user_documents.html', user=user, documents=documents)
+
+@app.route('/admin/user/<int:user_id>/wallet')
+def user_wallet(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    wallet = user.wallet
+    session.close()
+    return render_template('admin/user_wallet.html', user=user, wallet=wallet)
+
+# Similar fixes for other pages (e.g., PropertyView override with sub-routes/buttons)
+# Add to main.py for each ModelView, e.g., for Property:
+# class PropertyView(ModelView): ... detail_view with buttons to sub-routes like /admin/property/<id>/funding
+# Create templates/admin/property_funding.html etc.
+
+# Upload serve route (for previews)
+@app.route('/uploads/<filename>')
+def uploads(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=8080)
+Create the following Jinja2 templates in templates/admin/ (extend a base.html with sidebar and PACT logo header):
+
+user_detail.html:
+
+text{% extends 'admin/master.html' %}
+{% block body %}
+<h1>User: {{ user.name }}</h1>
+<a class="btn btn-primary" href="{{ url_for('user_profile', user_id=user.id) }}">Profile</a>
+<a class="btn btn-primary" href="{{ url_for('user_kyc', user_id=user.id) }}">KYC {{ kyc_status }}</a>
+<a class="btn btn-primary" href="{{ url_for('user_investments', user_id=user.id) }}">Investments ({{ inv_count }})</a>
+<a class="btn btn-primary" href="{{ url_for('user_documents', user_id=user.id) }}">Documents ({{ doc_count }})</a>
+<a class="btn btn-primary" href="{{ url_for('user_wallet', user_id=user.id) }}">Wallet (Balance: {{ wallet_balance }})</a>
+{% endblock %}
+
+user_profile.html:
+
+text{% extends 'admin/master.html' %}
+{% block body %}
+<h2>Profile for {{ user.name }}</h2>
+<table class="table">
+  <tr><td>Email</td><td>{{ user.email }}</td></tr>
+  <tr><td>Role</td><td>{{ user.role }}</td></tr>
+  <tr><td>Nationality</td><td>{{ user.nationality }}</td></tr>
+  <!-- Add more -->
+</table>
+{% endblock %}
+
+user_kyc.html:
+
+text{% extends 'admin/master.html' %}
+{% block body %}
+<h2>KYC for {{ user.name }} (Email: {{ user.email }}, Nationality: {{ user.nationality }})</h2>
+<p>Status: {{ kyc.status }}</p>
+<form method="POST">
+  <button name="action" value="Approve" class="btn btn-success">Approve</button>
+  <button name="action" value="Reject" class="btn btn-danger">Reject</button>
+</form>
+<!-- Doc previews: loop kyc.docs with <iframe> or <img> based on type -->
+{% endblock %}
+
+user_investments.html, user_documents.html (with upload form: ), user_wallet.html: Similar tables/lists.
+
+Replicate template structure for other pages' sub-sections. Test by running and navigating.generate an english writtien promot for ''pact'' prokect built on replit ''fixations and adjustments for errors and missing functions: from the admin loggin: left side bar-User management-Users-view user-(viewbox content 1-profile-no issues-2-KYC-must navigate to KYC aaplication for that user, 3-investments must navigate to investments page related to that user, 4-wallet in the view box of the user view detlats box clicking wallet must navigate to walet page for that user. ). '' . '' user managemnt- users list-quick actions-make quick actions functionall-fix errors.''. '' user management-fix delete function-when clicking delete-chosen listing must be deleted. and be recorded in the deleted or caceled items page. (user log history)''.' '' property management:properties-list-add (view botton) to view property details. '' properties-list-fix delete function=delete property must delete the chosen listed property, fix errors. -properties page-listings-add view investors-view functional data.)'' (''preperty management: SPVs-list-add view botton to view details.). '' (property management: properties/SPVs/contract templates-fix errors when adding a -URL-the file must be viewable/appear and shown+add a downlaod botton to both{ivestor page+admin}.). (transactions: investments-view invetments-invetment box-details-''fix-confirm aggreament''=confirm must function as ''confirm'' & cancel=must function as canceled or deleted, then any action recoreded and ledgered.) (Investments page: view box:content:1-details-payments-must navigate to payments page designated for that viewd user. 3-contract-Must navigate to contracts page for the viewd user. 4-timeline:remove timeline section.). (documents page: documents: add view & download bottons/ property docs: add view/downlaod as pdf. delete=must delete the document=fix errors and adjustments=make all functional and errors free.). (accounting page: add ''info botton-for ''how to use'' for the admin on- ''accounts'' page - journal entries.-ledger exports.). (''legal'' page: -Esignitures-requests- navigate-to request page with request info and functionalities to administrate requests-conform-cancel.) . ''(from user/investor loggin: edit+adjust+fix errors=when viewing an preperty-fix image-not-viewable'' imaged uplaoded by admin-must be shown and viewd clearly. + fix+adjust+fix error=when viewing a property-attached docs must apper/downloadable=must be attached before signing the contract. )(adjust fees shown to investor=shown in the agreement-only aquisition fee=1.5% from investorshown in the contract with the investor+the rest of fees and commisions agreed with related to the investor only signed by the investor with PACT upon buying a share. fees and commisions with the real estate dev must-not be shown to investor- like the aquisition fees 1.5% from real estate dev. . Fees, Revenue, and Performance Waterfall
+1 PACT Fees
+
+1.5% Acquisition Fee (on entry)
+1.5% Annual Administration Fee
+1.5% Annual Developer Fee
+10% Fee on Collected Rental Revenues
+2.5% Exit Fee (upon sale)
+7% Performance Fee (on profitable exits)
+2.5% Secondary-Market Transfer Fee   All fees are payable to PACT as investment manager and SPV administrator.   2 Performance Waterfall (Net IRR Basis, Project-to-Date)   Tier 1 – Up to 8% Net IRR   • 100% to Investors (LP equivalent)   Tier 2 – 8% to 12% IRR   • 70% to Investors   • 30% to PACT   Tier 3 – 12% to 15% IRR   • 50% to Investors   • 50% to PACT   Tier 4 – Above 20% IRR   • 30% to Investors   • 70% to PACT   5.3 Calculation Principles   • IRR measured net of all costs, fees, and expenses   • Calculated at project exit   • Verified by independent auditor (or SPV auditor) ..... and error;UndefinedError jinja2.exceptions.UndefinedError: 'admin_base_template' is undefined Traceback (most recent call last) File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 1536, in **call** return self.wsgi_app(environ, start_response) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 1514, in wsgi_app response = self.handle_exception(e) ^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 1511, in wsgi_app response = self.full_dispatch_request() ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 919, in full_dispatch_request rv = self.handle_user_exception(e) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 917, in full_dispatch_request rv = self.dispatch_request() ^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/app.py", line 902, in dispatch_request return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args) # type: ignore[no-any-return] ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/main.py", line 198, in decorated_function return f(*args, **kwargs) ^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/main.py", line 2527, in admin_user_profile return render_template('admin/user_profile.html', user=user) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/templating.py", line 150, in render_template return _render(app, template, context) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/templating.py", line 131, in _render rv = template.render(context) ^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/jinja2/environment.py", line 1295, in render self.environment.handle_exception() ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/jinja2/environment.py", line 942, in handle_exception raise rewrite_traceback_stack(source=source) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/templates/admin/user_profile.html", line 1, in top-level template code {% extends 'admin/master_custom.html' %} File "/home/runner/workspace/templates/admin/master_custom.html", line 1, in top-level template code {% extends 'admin/master.html' %} File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask_admin/templates/bootstrap4/admin/master.html", line 1, in top-level template code {% extends admin_base_template %} File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/templating.py", line 65, in get_source return self._get_source_fast(environment, template) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/flask/templating.py", line 96, in _get_source_fast return loader.get_source(environment, template) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/jinja2/loaders.py", line 197, in get_source pieces = split_template_path(template) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/jinja2/loaders.py", line 30, in split_template_path for piece in template.split("/"): ^^^^^^^^^^^^^^ jinja2.exceptions.UndefinedError: 'admin_base_template' is undefined The debugger caught an exception in your WSGI application. You can now look at the traceback which led to the error. To switch between the interactive traceback and the plaintext one, you can click on the "Traceback" headline. From the text traceback you can also create a paste of it., and error: when deleteing a property Integrity error. (psycopg2.errors.NotNullViolation) null value in column "property_id" of relation "investments" violates not-null constraint DETAIL: Failing row contains (a52a7540-7669-45db-b1fb-b452691a3721, 69049d94-f0cd-4a7a-8026-e5069342f133, null, INV-20251207-6D15B75F, 31, 3100.00, 62.00, 3038.00, PAYMENT_PENDING, 12a52ec0-61ac-491e-8e30-db6212e29847, 2025-12-07 00:57:43.930654, null, null, null, null, 2025-12-07 00:57:21.182939, 2025-12-10 19:02:53.445863). [SQL: UPDATE investments SET property_id=%(property_id)s::UUID, updated_at=CURRENT_TIMESTAMP WHERE investments.id = %(investments_id)s::UUID] [parameters: {'property_id': None, 'investments_id': UUID('a52a7540-7669-45db-b1fb-b452691a3721')}] (Background on this error at: https://sqlalche.me/e/20/gkpj)\
+   when viewing a property from a investor log in-attached docs=fix error=docs must be shown and apear as a downlaodable file. .............. fix this error
+Adjust and enhance the existing Flask-based PACT project app in Replit to fix specific bugs and missing functions as described, focusing exclusively on the listed issues without adding new features, assumptions, or unrelated changes. Ensure all modifications are bug-free, secure (e.g., with session handling via scoped_session, input validation in forms, error handling with try-except and flash messages, and logging for actions like deletions and navigations), and compliant with the contract structure brief from "contract 1.pdf" (e.g., manual KYC/AML verification per AMLU instructions with checks for ID/proof/address/source/funds/tax residency and escalation for suspicious activity, escrow for funding with refunds if target unmet per CBJ guidelines, SPV as Public Shareholding Companies under Jordan Companies Law No. 22/1997 amended with min JOD 1M capital, JSC for Offering Memorandum/disclosures/filings, SDC for share registration/depository, data privacy for retention/encryption/breach per AML, tax gross-up/withholding on fees as confirmed by counsel). Use existing libraries (Flask, SQLAlchemy, Flask-Admin with bootstrap3, Werkzeug for secure_filename) and SQLite for Replit compatibility (switch to PostgreSQL if needed for production, but keep SQLite for now). Extend logging to capture all admin/investor actions (e.g., logger.info(f"Admin navigated to KYC for user {user_id}"), logger.error for exceptions). Do not introduce new models beyond fixes (e.g., add DeletedItems model for recording deletions with id, item_type (user/property/etc.), item_id, deleted_at, reason JSON; relationships to User for log history). Reuse existing models (User with name/email/role/nationality/kyc relationship, KYC with status/docs JSON, Investment with user_id/property_id/amount/tickets/status/esign_metadata, Document with user_id/property_id/file_path/metadata, Wallet with user_id/balance/transactions JSON, Property with id/modular_blocks JSON including images/files/docs/urls/funding_target/ticket_price, SPV with property_id/entity_name/share_classes JSON/cap_table JSON/registry relationship, ContractTemplate with file_path/url/mappable_fields JSON, Transaction/Investment with confirm/cancel actions updating status and ledgering via JournalEntry model if exists). Handle fees display per provided text: In investor views/contracts, show only investor-related fees (1.5% Acquisition Fee on entry from investor, 1.5% Annual Administration Fee p.a. pro-rata on investor capital, 10% on Collected Rental Revenues monthly gross to investor share, 2.5% Exit Fee on gross proceeds at sale, 7% Performance Fee on profitable exits, 2.5% Secondary-Market Transfer Fee; Performance Waterfall: Tier 1 ≤8% Net IRR 100% to Investors, Tier 2 8-12% 70/30 Investors/PACT, Tier 3 12-15% 50/50, Tier 4 >20% 30/70; IRR net of costs/fees/expenses calculated at exit, verified by auditor). Hide developer fees (e.g., 1.5% Acquisition from dev, 1.5% Annual Developer Fee on project value). Display in contracts via auto-fill (e.g., Subscription Agreement shows investor fees only).
+
+Fix Navigation in Admin Login > Left Sidebar > User Management > Users > View User > Viewbox Content:
+Current viewbox shows "1-profile-no issues-2-KYC-must navigate to KYC aaplication for that user, 3-investments must navigate to investments page related to that user, 4-wallet in the view box of the user view detlats box clicking wallet must navigate to walet page for that user" but lacks functional navigation (e.g., no redirects, static text). Fix by overriding UserView detail_view to render buttons in user_detail.html: Profile (no issues, navigates to /admin/user/<user_id>/profile showing user info), KYC (navigates to /admin/user/<user_id>/kyc showing KYC application/details for that user with status/docs/user info), Investments (navigates to /admin/user/<user_id>/investments showing related investments), Wallet (navigates to /admin/user/<user_id>/wallet showing wallet for that user). Use  for navigation.
+
+
+Fix User Management > Users List > Quick Actions:
+Quick actions non-functional with errors (e.g., broken links/forms). Fix to make functional: In UserView column_list add 'quick_actions' with custom formatter rendering buttons (View: to detail_view, Edit: to edit_view, Delete: to delete with confirmation). Fix errors by handling in on_model_delete (log action, flash success).
+
+Fix User Management > Delete Function:
+When clicking delete, chosen user not deleted, no recording. Fix: In UserView on_model_delete, delete user (session.delete(model)), commit, record in DeletedItems (add entry: item_type='user', item_id=model.id, deleted_at=datetime.utcnow(), reason={'by': 'admin'}), log history in user_log_history table if exists or JSON in DeletedItems. Handle integrity (e.g., set foreign keys null for investments/docs via ondelete='SET NULL' in relationships).
+
+Fix Property Management > Properties > List > Add View Button:
+
+No view button to view property details. Fix: In PropertyView column_list add 'view' with View navigating to details page with modular_blocks/images/files/docs/funding_target/ticket_price.
+
+Fix Property Management > Properties > List > Delete Function:
+Delete not deleting chosen property, errors (e.g., integrity violation on investments property_id not null). Fix: In PropertyView on_model_delete, set dependent investments.property_id = None (session.query(Investment).filter_by(property_id=model.id).update({'property_id': None})), then delete property, commit, record in DeletedItems (item_type='property', item_id=model.id, deleted_at=datetime.utcnow(), reason={'by': 'admin'}). Fix errors by handling exceptions, flash 'Deleted and dependencies updated'.
+
+Fix Property Management > Properties Page > Listings > Add View Investors > View Functional Data:
+View investors not showing functional data. Fix: Add button in property_detail.html View Investors navigating to page querying investments for property_id, showing user.name/amount/status.
+
+Fix Property Management > SPVs > List > Add View Button:
+No view button to view details. Fix: In SPVView column_list add 'view' with View to details with entity_name/share_classes/cap_table/registry.
+
+Fix Property Management > Properties/SPVs/Contract Templates > Errors When Adding URL:
+Adding URL not viewable/shown. Fix: In form, add URL field (String), on save store in file_path if starts with http (else upload file). In views, if file_path is URL, render ViewDownload; for files, use /uploads/<filename>. Add to both investor pages (e.g., /investor/documents) and admin (e.g., /admin/documents).
+
+Fix Transactions > Investments > View Investments > Investment Box > Details > Fix Confirm Agreement:
+Confirm not functioning as confirm, cancel not as canceled/deleted, no recording/ledgering. Fix: In investment_detail.html, buttons <button name="action" value="confirm">Confirm</button> POST updating status='Confirmed', add JournalEntry if model exists (debit Capital, credit Investment), record in DeletedItems if cancel (status='Canceled', reason={'action': 'cancel'}), ledger via session.add(JournalEntry(date=datetime.utcnow(), description='Investment Confirmed/Canceled', amount=investment.amount)).
+
+Fix Investments Page > View Box > Content:
+1-details-payments-must navigate to payments page designated for that viewed user: Add button Payments to page querying transactions for user_id.
+3-contract-Must navigate to contracts page for the viewed user: Add Contracts to contracts page for user.
+4-timeline:remove timeline section: Remove any timeline div/code from templates.
+
+Fix Documents Page > Documents:
+Add view & download buttons: In list, add ViewDownload.
+Property docs: add view/download as pdf: If metadata['type']=='pdf', force download as pdf via response headers in uploads route.
+Delete=must delete the document=fix errors: In DocumentView on_model_delete, delete, commit, flash, handle exceptions.
+
+Fix Accounting Page > Add Info Button for How to Use:
+For admin on Accounts page - Journal Entries - Ledger Exports: Add  using Bootstrap popovers.
+
+Fix Legal Page > ESignatures > Requests > Navigate to Request Page:
+Navigate to request page with request info and functionalities to administrate requests-confirm-cancel: In legal view, button ESign Requests to page listing requests with info (user_id/status), buttons Confirm (update status='Confirmed'), Cancel (status='Canceled').
+
+Fix from User/Investor Login > Edit+Adjust+Fix Errors When Viewing a Property:
+Fix image-not-viewable (images uploaded by admin must be shown clearly): In investor/property_detail.html, render Property Image.
+Fix+adjust+fix error=when viewing a property-attached docs must appear/downloadable=must be attached before signing the contract: In template, list docs with Download {{ doc.metadata.get('name', 'Doc') }}; enforce in investment flow (if not docs, block signing with flash 'Attach docs first').
+
+Fix Jinja UndefinedError 'admin_base_template' is undefined:
+In templates, change {% extends 'admin/master.html' %} (remove custom if causing error), or define app.config['FLASK_ADMIN_SWATCH'] = 'cerulean' for bootstrap, fix traceback by ensuring all extends point to existing files.
+
+Fix Integrity Error When Deleting Property (psycopg2.errors.NotNullViolation on property_id in investments):
+In PropertyView on_model_delete, before delete: session.query(Investment).filter_by(property_id=model.id).update({'property_id': None}), then delete.
+
+
+Paste the following code into main.py (replace existing; assume models/imports as before). Add DeletedItems model.
+Python# ... existing imports ...
+
+class DeletedItems(Base):
+    __tablename__ = 'deleted_items'
+    id = Column(Integer, primary_key=True)
+    item_type = Column(String)
+    item_id = Column(Integer)
+    deleted_at = Column(DateTime, default=datetime.utcnow)
+    reason = Column(JSON)
+
+Base.metadata.create_all(engine)
+
+# UserView override
+class UserView(ModelView):
+    # ... existing ...
+    def on_model_delete(self, model):
+        session = Session()
+        try:
+            del_item = DeletedItems(item_type='user', item_id=model.id, reason={'by': 'admin'})
+            session.add(del_item)
+            session.delete(model)
+            session.commit()
+            flash('User deleted and logged')
+            logger.info(f"Deleted user {model.id}")
+        except Exception as e:
+            session.rollback()
+            flash(str(e), 'error')
+            logger.error(str(e))
+        finally:
+            session.close()
+
+# Similar for PropertyView, SPVView, DocumentView with on_model_delete setting foreign keys null, add to DeletedItems
+
+# PropertyView
+class PropertyView(ModelView):
+    # ... add column 'view' formatter: def _view_formatter(view, context, model, name):
+        return Markup(f'<a class="btn btn-info" href="{url_for("admin.property_detail", property_id=model.id)}">View</a>')
+    column_formatters = {'view': _view_formatter}
+    def on_model_delete(self, model):
+        session = Session()
+        try:
+            session.query(Investment).filter_by(property_id=model.id).update({'property_id': None})
+            del_item = DeletedItems(item_type='property', item_id=model.id, reason={'by': 'admin'})
+            session.add(del_item)
+            session.delete(model)
+            session.commit()
+            flash('Property deleted, investments updated')
+        except Exception as e:
+            session.rollback()
+            flash(str(e), 'error')
+        finally:
+            session.close()
+
+# Add routes for property_detail, property_investors, spv_detail, esign_requests, payments, contracts, etc.
+@app.route('/admin/property/<int:property_id>')
+def property_detail(property_id):
+    session = Session()
+    property = session.query(Property).get(property_id)
+    session.close()
+    return render_template('admin/property_detail.html', property=property)
+
+# ... similar for others ...
+
+# Investor property view fix
+@app.route('/investor/property/<int:property_id>')
+def investor_property(property_id):
+    session = Session()
+    property = session.query(Property).get(property_id)
+    # Render images from modular_blocks['images'] as <img src="/uploads/{{ img }}" >
+    # Docs as <a href="/uploads/{{ doc }}" download>Download</a>
+    # Block sign if no docs: if not property.docs: flash('Attach docs first')
+    session.close()
+    return render_template('investor/property.html', property=property)
+
+# Fix templates extends to 'admin/master.html'
+
+# For fees in contracts: in generate_contract, auto-fill investor fees only from provided text
+# ... integrate in /admin/legal/generate_contract route
+Create/update templates with buttons/navigations as described, e.g., user_detail.html with  for KYC/investments/wallet, property_detail.html with View Investors button, investment_detail.html with Confirm/Cancel forms updating status/ledger, documents.html with view/download/delete, accounting.html with info popovers, legal.html with ESign Requests button. For investor property, add image/doc renders. Fix Jinja by using correct extends.

@@ -1,0 +1,240 @@
+Adjust and enhance the existing Flask-based PACT project app in Replit to fix specific bugs in the admin interface, focusing exclusively on the described issues without adding any new features, assumptions, or unrelated changes. Ensure all modifications are bug-free, secure (e.g., with proper session handling, input validation using Flask forms, and error logging extensions), and compliant with the contract structure brief from "contract 1.pdf" (e.g., manual KYC/AML verification per AMLU instructions, escrow mechanics for funding logic, SPV governance for Public Shareholding Companies under Jordan Companies Law No. 22/1997 amended, with minimum JOD 1 million capital for public offers, JSC filings for Offering Memorandum, SDC for share registration, CBJ guidelines for escrow refunds if target unmet, data privacy for retention/encryption/breach notification, and tax gross-up/withholding on fees). Use existing libraries (Flask, SQLAlchemy, Flask-Admin with bootstrap3, Werkzeug for secure_filename) and SQLite for Replit compatibility. Extend logging to capture all admin actions (e.g., logger.info(f"Admin viewed user {user_id} profile")). Do not introduce new models or routes beyond what's needed for the fixes; reuse existing User, KYC, Investments, Documents, Wallet models (assume they exist from previous code, with relationships like User.has_many Investments via user_id ForeignKey).
+
+Fix the User View Display and Navigation in User Management > Users > View User:
+The current display shows static text "Profile KYC Approved Investments 0 Documents 0 Wallet" when clicking on Users in User Management to view a user, with no dynamic data, broken navigation, and static zeros (e.g., due to unqueried counts or hard-coded values). Fix this by overriding the Flask-Admin ModelView for the User model to use a custom detail view template with navigable buttons instead of plain text. Transform "Profile", "KYC Approved", "Investments 0", "Documents 0", "Wallet" into clickable Bootstrap buttons (styled with btn-primary for blue branding HEX #007BFF, rounded 4px) that navigate to dedicated sub-pages for each section. Dynamically compute counts (e.g., Investments count = session.query(Investment).filter_by(user_id=user.id).count()) instead of static 0s, updating the button labels (e.g., "Investments (3)" if count is 3). If counts are zero, show "No data" on the button with disabled state (btn-secondary). Ensure buttons handle clicks via Flask routes (e.g., href=url_for('admin.user_profile', user_id=user.id)) without page reload bugs (use GET requests). Apply this exact pattern (navigable buttons with dynamic counts and sub-pages) to every admin page on the website, including Home (buttons for quick metrics like Total Users, Active Properties), Property Management (buttons for Edit Listing, Publish, View Funding), Transactions (buttons for View Details, Approve, Refund), Documents (buttons for Upload, Preview, Delete), SPV Management (buttons for Issue Shares, View Registry, Cap Table), Accounting (buttons for Journal Entries, Export Ledger, Reconcile), Legal (buttons for Generate Contract, Map Fields, Send E-Sign), Settings (buttons for Update API Keys, Edit Templates), Website Builder (buttons for Edit Page, Publish, Preview). For each page, replace any static text lists with button navigation, creating sub-routes and templates as needed (e.g., /admin/property/<id>/edit).
+
+Create Dedicated Pages for Each Button and Ensure Navigation Works:
+For each button in the user view and across all pages, create corresponding Flask routes and Jinja2 templates (e.g., templates/admin/user_profile.html) that render the section content. Navigation: Buttons use Profile, with active state (add 'active' class if current_url matches). Pages load user/project/transaction data dynamically from session queries. Specific pages for user view buttons:
+Profile Page (/admin/user/<int:user_id>/profile): Render user info (name in h2, email, role, nationality, registration date, eligibility reps ≥18/legal capacity per Subscription Agreement). Template: Extend base admin.html with table for details.
+KYC Approved Page (/admin/user/<int:user_id>/kyc): Display KYC status (color-coded: green for Approved, yellow Pending, red Rejected), uploaded docs with previews (iframes for PDF, img for PNG/JPEG, text excerpts for TXT/XLSX), and buttons to Approve/Reject (POST form updating status in DB, with confirmation dialog via JS alert). Show full user info (name, email, etc.) at top for context, per AMLU mandates (ID/proof/address/source/funds/tax residency).
+Investments Page (/admin/user/<int:user_id>/investments): Table listing investments (project_id, amount, tickets, status, e-sign metadata as collapsible JSON), with dynamic count in button label. Rows clickable to /admin/investment/<id> details.
+Documents Page (/admin/user/<int:user_id>/documents): List associated files with previews/downloads/replace/delete buttons, upload form (drag-and-drop input multiple=True, supporting PDF/Word/PNG/JPEG/TXT/XLSX/links), dynamic count.
+Wallet Page (/admin/user/<int:user_id>/wallet): Show balance, transaction table (type: Deposit/Withdrawal/Distribution, amount, reference, date per Distributions model), with pro-rata calc hooks from Shareholders’ Agreement.
+
+Replicate this for all website pages: E.g., in Property Management view, buttons navigate to sub-pages like /admin/property/<id>/funding (show target/progress), ensuring consistent button styling and dynamic data.
+
+Enhance KYC Review Functionality:
+When clicking "Review KYC" (assume this is the "KYC Approved" button or a separate action in user view), redirect to the KYC page above, where admin can view full user info (integrated at top: name, email, nationality, etc., pulled from User model) alongside KYC details. Add form fields to edit/review docs (e.g., approve source of funds per AMLU escalation rules), with save button updating DB.
+
+
+Paste the following code into your main.py (replace existing app code; assume models like User, KYC (with status, docs JSON), Investment, Document (with file_path, metadata), Wallet (with balance, transactions JSON) are defined in models.py and imported). Add new templates in templates/admin/ folder via Replit file system.
+Pythonimport os
+import logging
+from flask import Flask, request, jsonify, url_for, render_template, send_from_directory, flash, redirect
+from sqlalchemy import create_engine, Column, Integer, String, JSON, Boolean, ForeignKey, Numeric
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker, scoped_session, relationship
+from werkzeug.utils import secure_filename
+from flask_admin import Admin
+from flask_admin.contrib.sqla import ModelView
+
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger(__name__)
+
+DATABASE_URI = 'sqlite:///pact.db'
+engine = create_engine(DATABASE_URI)
+Session = scoped_session(sessionmaker(bind=engine))
+Base = declarative_base()
+
+# Assume existing models; extend if needed
+class User(Base):
+    __tablename__ = 'users'
+    id = Column(Integer, primary_key=True)
+    name = Column(String)
+    email = Column(String)
+    role = Column(String)
+    nationality = Column(String)
+    kyc = relationship('KYC', backref='user', uselist=False)
+    investments = relationship('Investment', backref='user')
+    documents = relationship('Document', backref='user')
+    wallet = relationship('Wallet', backref='user', uselist=False)
+
+class KYC(Base):
+    __tablename__ = 'kyc'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    status = Column(String, default='Pending')  # Pending/Approved/Rejected
+    docs = Column(JSON)  # {'id': path, 'proof': path, etc.}
+
+class Investment(Base):
+    __tablename__ = 'investments'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    project_id = Column(Integer)
+    amount = Column(Numeric)
+    tickets = Column(Integer)
+    status = Column(String)
+    esign_metadata = Column(JSON)
+
+class Document(Base):
+    __tablename__ = 'documents'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    file_path = Column(String)
+    metadata = Column(JSON)
+
+class Wallet(Base):
+    __tablename__ = 'wallets'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    balance = Column(Numeric, default=0)
+    transactions = Column(JSON, default=list)  # [{'type': str, 'amount': num, 'ref': str, 'date': str}]
+
+Base.metadata.create_all(engine)
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'your_secret_key'
+app.config['UPLOAD_FOLDER'] = 'static/uploads'
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+admin = Admin(app, name='PACT Admin', template_mode='bootstrap3')
+
+class UserView(ModelView):
+    column_list = ('name', 'email', 'role')
+    form_columns = ('name', 'email', 'role', 'nationality')
+    def scaffold_form(self):
+        form_class = super().scaffold_form()
+        return form_class
+    def get_edit_form(self):
+        form = super().get_edit_form()
+        return form
+    def is_accessible(self):
+        return True  # Assume admin auth
+    def detail_view(self):
+        user = self.get_one(request.args.get('id'))
+        if not user:
+            flash('User not found', 'error')
+            return redirect(url_for('user.index_view'))
+        session = Session()
+        try:
+            inv_count = session.query(Investment).filter_by(user_id=user.id).count()
+            doc_count = session.query(Document).filter_by(user_id=user.id).count()
+            kyc_status = user.kyc.status if user.kyc else 'Pending'
+            wallet_balance = user.wallet.balance if user.wallet else 0
+        finally:
+            session.close()
+        return self.render('admin/user_detail.html', user=user, kyc_status=kyc_status, inv_count=inv_count, doc_count=doc_count, wallet_balance=wallet_balance)
+
+admin.add_view(UserView(User, Session, name='Users', category='User Management'))
+
+# Sub-routes for user sections
+@app.route('/admin/user/<int:user_id>/profile')
+def user_profile(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    session.close()
+    if not user:
+        flash('User not found', 'error')
+        return redirect(url_for('user.index_view'))
+    logger.info(f"Admin viewed user {user_id} profile")
+    return render_template('admin/user_profile.html', user=user)
+
+@app.route('/admin/user/<int:user_id>/kyc', methods=['GET', 'POST'])
+def user_kyc(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    if not user:
+        flash('User not found', 'error')
+        return redirect(url_for('user.index_view'))
+    kyc = user.kyc
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action in ['Approve', 'Reject']:
+            kyc.status = action + 'ed'
+            session.commit()
+            flash(f'KYC {action}ed', 'success')
+            logger.info(f"Admin {action}ed KYC for user {user_id}")
+        return redirect(url_for('user_kyc', user_id=user_id))
+    session.close()
+    return render_template('admin/user_kyc.html', user=user, kyc=kyc)
+
+@app.route('/admin/user/<int:user_id>/investments')
+def user_investments(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    investments = session.query(Investment).filter_by(user_id=user_id).all()
+    session.close()
+    return render_template('admin/user_investments.html', user=user, investments=investments)
+
+@app.route('/admin/user/<int:user_id>/documents', methods=['GET', 'POST'])
+def user_documents(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    documents = session.query(Document).filter_by(user_id=user_id).all()
+    if request.method == 'POST':
+        files = request.files.getlist('files')
+        for file in files:
+            if file:
+                filename = secure_filename(file.filename)
+                path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+                file.save(path)
+                doc = Document(user_id=user_id, file_path=path, metadata={})
+                session.add(doc)
+        session.commit()
+        flash('Documents uploaded', 'success')
+    session.close()
+    return render_template('admin/user_documents.html', user=user, documents=documents)
+
+@app.route('/admin/user/<int:user_id>/wallet')
+def user_wallet(user_id):
+    session = Session()
+    user = session.query(User).get(user_id)
+    wallet = user.wallet
+    session.close()
+    return render_template('admin/user_wallet.html', user=user, wallet=wallet)
+
+# Similar fixes for other pages (e.g., PropertyView override with sub-routes/buttons)
+# Add to main.py for each ModelView, e.g., for Property:
+# class PropertyView(ModelView): ... detail_view with buttons to sub-routes like /admin/property/<id>/funding
+# Create templates/admin/property_funding.html etc.
+
+# Upload serve route (for previews)
+@app.route('/uploads/<filename>')
+def uploads(filename):
+    return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=8080)
+Create the following Jinja2 templates in templates/admin/ (extend a base.html with sidebar and PACT logo header):
+
+user_detail.html:
+
+text{% extends 'admin/master.html' %}
+{% block body %}
+<h1>User: {{ user.name }}</h1>
+<a class="btn btn-primary" href="{{ url_for('user_profile', user_id=user.id) }}">Profile</a>
+<a class="btn btn-primary" href="{{ url_for('user_kyc', user_id=user.id) }}">KYC {{ kyc_status }}</a>
+<a class="btn btn-primary" href="{{ url_for('user_investments', user_id=user.id) }}">Investments ({{ inv_count }})</a>
+<a class="btn btn-primary" href="{{ url_for('user_documents', user_id=user.id) }}">Documents ({{ doc_count }})</a>
+<a class="btn btn-primary" href="{{ url_for('user_wallet', user_id=user.id) }}">Wallet (Balance: {{ wallet_balance }})</a>
+{% endblock %}
+
+user_profile.html:
+
+text{% extends 'admin/master.html' %}
+{% block body %}
+<h2>Profile for {{ user.name }}</h2>
+<table class="table">
+  <tr><td>Email</td><td>{{ user.email }}</td></tr>
+  <tr><td>Role</td><td>{{ user.role }}</td></tr>
+  <tr><td>Nationality</td><td>{{ user.nationality }}</td></tr>
+  <!-- Add more -->
+</table>
+{% endblock %}
+
+user_kyc.html:
+
+text{% extends 'admin/master.html' %}
+{% block body %}
+<h2>KYC for {{ user.name }} (Email: {{ user.email }}, Nationality: {{ user.nationality }})</h2>
+<p>Status: {{ kyc.status }}</p>
+<form method="POST">
+  <button name="action" value="Approve" class="btn btn-success">Approve</button>
+  <button name="action" value="Reject" class="btn btn-danger">Reject</button>
+</form>
+<!-- Doc previews: loop kyc.docs with <iframe> or <img> based on type -->
+{% endblock %}
+
+user_investments.html, user_documents.html (with upload form: ), user_wallet.html: Similar tables/lists.
+
+Replicate template structure for other pages' sub-sections. Test by running and navigating.

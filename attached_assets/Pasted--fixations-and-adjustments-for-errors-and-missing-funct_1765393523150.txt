@@ -1,0 +1,27 @@
+''fixations and adjustments for errors and missing functions: from the admin loggin: left side bar-User management-Users-view user-(viewbox content 1-profile-no issues-2-KYC-must navigate to KYC aaplication for that user, 3-investments must navigate to investments page related to that user, 4-wallet in the view box of the user view detlats box clicking wallet must navigate to walet page for that user. ). '' . '' user managemnt- users list-quick actions-make quick actions functionall-fix errors.''. '' user management-fix delete function-when clicking delete-chosen listing must be deleted. and be recorded in the deleted or caceled items page. (user log history)''.' '' property management:properties-list-add (view botton) to view property details. '' properties-list-fix delete function=delete property must delete the chosen listed property, fix errors. -properties page-listings-add view investors-view functional data.)'' (''preperty management: SPVs-list-add view botton to view details.). '' (property management: properties/SPVs/contract templates-fix errors when adding a -URL-the file must be viewable/appear and shown+add a downlaod botton to both{ivestor page+admin}.). (transactions: investments-view invetments-invetment box-details-''fix-confirm aggreament''=confirm must function as ''confirm'' & cancel=must function as canceled or deleted, then any action recoreded and ledgered.) (Investments page: view box:content:1-details-payments-must navigate to payments page designated for that viewd user. 3-contract-Must navigate to contracts page for the viewd user. 4-timeline:remove timeline section.). (documents page: documents: add view & download bottons/ property docs: add view/downlaod as pdf. delete=must delete the document=fix errors and adjustments=make all functional and errors free.). (accounting page: add ''info botton-for ''how to use'' for the admin on- ''accounts'' page - journal entries.-ledger exports.). (''legal'' page: -Esignitures-requests- navigate-to request page with request info and functionalities to administrate requests-conform-cancel.) . ''(from user/investor loggin: edit+adjust+fix errors=when viewing an preperty-fix image-not-viewable'' imaged uplaoded by admin-must be shown and viewd clearly. + fix+adjust+fix error=when viewing a property-attached docs must apper/downloadable=must be attached before signing the contract. )(adjust fees shown to investor=shown in the agreement-only aquisition fee=1.5% from investorshown in the contract with the investor+the rest of fees and commisions agreed with related to the investor only signed by the investor with PACT upon buying a share. fees and commisions with the real estate dev must-not be shown to investor- like the aquisition fees 1.5% from real estate dev. . Fees, Revenue, and Performance Waterfall
+1 PACT Fees
+
+1.5% Acquisition Fee (on entry)
+1.5% Annual Administration Fee
+1.5% Annual Developer Fee
+10% Fee on Collected Rental Revenues
+2.5% Exit Fee (upon sale)
+7% Performance Fee (on profitable exits)
+2.5% Secondary-Market Transfer Fee
+All fees are payable to PACT as investment manager and SPV administrator.
+2 Performance Waterfall (Net IRR Basis, Project-to-Date)
+Tier 1 – Up to 8% Net IRR
+• 100% to Investors (LP equivalent)
+Tier 2 – 8% to 12% IRR
+• 70% to Investors
+• 30% to PACT
+Tier 3 – 12% to 15% IRR
+• 50% to Investors
+• 50% to PACT
+Tier 4 – Above 20% IRR
+• 30% to Investors
+• 70% to PACT
+5.3 Calculation Principles
+• IRR measured net of all costs, fees, and expenses
+• Calculated at project exit
+• Verified by independent auditor (or SPV auditor)

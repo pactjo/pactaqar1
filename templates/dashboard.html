@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Investor Dashboard - PACT{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Welcome back, {{ user.first_name or user.email }}</h1>
+            <p class="text-muted mb-0">Here's an overview of your investments</p>
+        </div>
+        <a href="{{ url_for('properties_list') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-2"></i>New Investment
+        </a>
+    </div>
+    
+    {% if user.kyc and user.kyc.status.value != 'approved' %}
+    <div class="alert alert-warning mb-4">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        {% if user.kyc.status.value == 'pending' %}
+            Your KYC verification is incomplete. <a href="{{ url_for('kyc_onboarding') }}">Complete it now</a> to start investing.
+        {% elif user.kyc.status.value == 'submitted' %}
+            Your KYC verification is under review. We'll notify you once it's approved.
+        {% elif user.kyc.status.value == 'rejected' %}
+            Your KYC verification was rejected. <a href="{{ url_for('kyc_onboarding') }}">Please update your information</a>.
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-3">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="mb-1 opacity-75">Total Invested</p>
+                            <h2 class="mb-0">${{ "{:,.0f}".format(stats.total_invested) }}</h2>
+                        </div>
+                        <i class="bi bi-wallet2 fs-3 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="mb-1 opacity-75">Active Investments</p>
+                            <h2 class="mb-0">{{ stats.active_investments }}</h2>
+                        </div>
+                        <i class="bi bi-building fs-3 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="mb-1 opacity-75">Total Returns</p>
+                            <h2 class="mb-0">${{ "{:,.0f}".format(stats.total_returns) }}</h2>
+                        </div>
+                        <i class="bi bi-graph-up-arrow fs-3 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <p class="mb-1 opacity-75">Wallet Balance</p>
+                            <h2 class="mb-0">${{ "{:,.2f}".format(wallet.balance or 0) }}</h2>
+                        </div>
+                        <i class="bi bi-cash-stack fs-3 opacity-50"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if notifications %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-bell me-2"></i>Recent Notifications</h5>
+        </div>
+        <div class="list-group list-group-flush">
+            {% for notification in notifications %}
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <strong>{{ notification.title }}</strong>
+                        <p class="mb-0 text-muted small">{{ notification.message }}</p>
+                    </div>
+                    <small class="text-muted">{{ notification.created_at.strftime('%b %d') }}</small>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-list-check me-2"></i>My Investments</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if investments %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Reference</th>
+                            <th>Property</th>
+                            <th>Tickets</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for investment in investments %}
+                        <tr>
+                            <td><code>{{ investment.reference_number }}</code></td>
+                            <td>
+                                <a href="{{ url_for('property_detail', slug=investment.property.slug) }}">
+                                    {{ investment.property.title[:30] }}{% if investment.property.title|length > 30 %}...{% endif %}
+                                </a>
+                            </td>
+                            <td>{{ investment.tickets_purchased }}</td>
+                            <td>${{ "{:,.2f}".format(investment.amount) }}</td>
+                            <td>
+                                {% set status_colors = {
+                                    'pending': 'warning',
+                                    'contract_sent': 'info',
+                                    'contract_signed': 'info',
+                                    'payment_pending': 'warning',
+                                    'payment_received': 'primary',
+                                    'completed': 'success',
+                                    'cancelled': 'secondary',
+                                    'refunded': 'danger'
+                                } %}
+                                <span class="badge bg-{{ status_colors.get(investment.status.value, 'secondary') }}">
+                                    {{ investment.status.value.replace('_', ' ').title() }}
+                                </span>
+                            </td>
+                            <td>{{ investment.created_at.strftime('%b %d, %Y') }}</td>
+                            <td>
+                                {% if investment.status.value == 'pending' %}
+                                <a href="{{ url_for('contract_review', investment_id=investment.id) }}" class="btn btn-sm btn-primary">Continue</a>
+                                {% elif investment.status.value == 'contract_signed' or investment.status.value == 'payment_pending' %}
+                                <a href="{{ url_for('payment_page', investment_id=investment.id) }}" class="btn btn-sm btn-primary">Pay Now</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-inbox display-1 text-muted mb-3"></i>
+                <h5>No Investments Yet</h5>
+                <p class="text-muted mb-4">Start building your portfolio by investing in a property.</p>
+                <a href="{{ url_for('properties_list') }}" class="btn btn-primary">Browse Properties</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

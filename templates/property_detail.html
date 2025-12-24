@@ -1,0 +1,273 @@
+{% extends "base.html" %} {% block title %}{{ property.title }} - PACT{%
+endblock %} {% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('index') }}">Home</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{{ url_for('properties_list') }}">Properties</a>
+            </li>
+            <li class="breadcrumb-item active">{{ property.title }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8">
+            {% if featured_image %}
+            <img
+                src="{{ featured_image }}"
+                class="img-fluid rounded-3 mb-4 w-100"
+                style="height: 400px; object-fit: cover"
+                alt="{{ property.title }}"
+                onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800'"
+            />
+            {% elif property.featured_image_url %}
+            <img
+                src="{{ property.featured_image_url }}"
+                class="img-fluid rounded-3 mb-4 w-100"
+                style="height: 400px; object-fit: cover"
+                alt="{{ property.title }}"
+                onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800'"
+            />
+            {% else %}
+            <div
+                class="bg-light rounded-3 mb-4 d-flex align-items-center justify-content-center"
+                style="height: 400px"
+            >
+                <div class="text-center text-muted">
+                    <i class="bi bi-building display-1"></i>
+                    <p class="mt-2">No image available</p>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="d-flex align-items-center mb-3">
+                <span
+                    class="badge bg-{{ 'success' if property.status.value == 'funding' else 'primary' }} me-2"
+                >
+                    {{ property.status.value | title }}
+                </span>
+                {% if property.property_type %}
+                <span class="badge bg-secondary"
+                    >{{ property.property_type }}</span
+                >
+                {% endif %}
+            </div>
+
+            <h1 class="fw-bold mb-2">{{ property.title }}</h1>
+            <p class="text-muted mb-4">
+                <i class="bi bi-geo-alt me-1"></i>
+                {{ property.address }}{% if property.city %}, {{ property.city
+                }}{% endif %}{% if property.country %}, {{ property.country }}{%
+                endif %}
+            </p>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5>About This Property</h5>
+                    <p>
+                        {{ property.description or 'No description available.'
+                        }}
+                    </p>
+                </div>
+            </div>
+
+            {% if property.content_blocks %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5>Additional Information</h5>
+                    {% for block in property.content_blocks %}
+                    <div class="mb-3">
+                        <h6>{{ block.title }}</h6>
+                        <p>{{ block.content }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %} {% if gallery_images %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5><i class="bi bi-images me-2"></i>Property Gallery</h5>
+                    <div class="row g-2">
+                        {% for image_url in gallery_images %}
+                        <div class="col-md-4">
+                            <a
+                                href="{{ image_url }}"
+                                target="_blank"
+                                data-bs-toggle="tooltip"
+                                title="Click to view full size"
+                            >
+                                <img
+                                    src="{{ image_url }}"
+                                    class="img-fluid rounded shadow-sm"
+                                    style="
+                                        height: 150px;
+                                        width: 100%;
+                                        object-fit: cover;
+                                    "
+                                    alt="Property Image {{ loop.index }}"
+                                    onerror="this.style.display='none'"
+                                />
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %} {% if property.documents_list %}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5><i class="bi bi-folder me-2"></i>Property Documents</h5>
+                    <p class="text-muted small mb-3">
+                        Review these documents before investing
+                    </p>
+
+                    <div class="list-group">
+                        {% for doc in property.documents_list %}
+                        <div
+                            class="list-group-item d-flex justify-content-between align-items-center"
+                        >
+                            <div>
+                                <i
+                                    class="bi bi-file-earmark-text text-primary me-2"
+                                ></i>
+                                <span>{{ doc.filename }}</span>
+                            </div>
+                            <div>
+                                <a
+                                    href="{{ doc.url }}"
+                                    target="_blank"
+                                    class="btn btn-sm btn-outline-primary me-1"
+                                >
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                                <a
+                                    href="{{ doc.url }}"
+                                    download
+                                    class="btn btn-sm btn-outline-secondary"
+                                >
+                                    <i class="bi bi-download"></i> Download
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="col-lg-4">
+                <div class="card sticky-top" style="top: 100px">
+                    <div class="card-body">
+                        <h5 class="mb-4">Investment Details</h5>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">Funding Progress</span>
+                                <span class="fw-bold"
+                                    >{{ ((property.current_funding or 0) /
+                                    property.funding_target * 100) | round(1)
+                                    }}%</span
+                                >
+                            </div>
+                            <div class="progress mb-2" style="height: 12px">
+                                <div
+                                    class="progress-bar bg-success"
+                                    style="width: {{ ((property.current_funding or 0) / property.funding_target * 100) | round(1) }}%"
+                                ></div>
+                            </div>
+                            <div
+                                class="d-flex justify-content-between small text-muted"
+                            >
+                                <span
+                                    >${{
+                                    "{:,.0f}".format(property.current_funding or
+                                    0) }} raised</span
+                                >
+                                <span
+                                    >${{
+                                    "{:,.0f}".format(property.funding_target) }}
+                                    target</span
+                                >
+                            </div>
+                        </div>
+
+                        <hr />
+
+                        <div class="row text-center mb-4">
+                            <div class="col-6 mb-3">
+                                <div class="text-muted small">Ticket Price</div>
+                                <div class="fw-bold fs-5">
+                                    ${{ "{:,.0f}".format(property.ticket_price)
+                                    }}
+                                </div>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <div class="text-muted small">Expected ROI</div>
+                                <div class="fw-bold fs-5 text-success">
+                                    {{ property.expected_roi or '10' }}%
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-muted small">Rental Yield</div>
+                                <div class="fw-bold fs-5">
+                                    {{ property.expected_rental_yield or '8' }}%
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-muted small">Term</div>
+                                <div class="fw-bold fs-5">
+                                    {{ property.investment_term_months or 36 }}
+                                    months
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if property.total_tickets %}
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted"
+                                    >Tickets Available</span
+                                >
+                                <span class="fw-bold"
+                                    >{{ (property.total_tickets or 0) -
+                                    (property.tickets_sold or 0) }} / {{
+                                    property.total_tickets }}</span
+                                >
+                            </div>
+                        </div>
+                        {% endif %} {% if property.status.value in ['published',
+                        'funding'] %} {% if current_user %}
+                        <a
+                            href="{{ url_for('invest', property_id=property.id) }}"
+                            class="btn btn-primary btn-lg w-100"
+                        >
+                            <i class="bi bi-wallet2 me-2"></i>Invest Now
+                        </a>
+                        {% else %}
+                        <a
+                            href="{{ url_for('register') }}"
+                            class="btn btn-primary btn-lg w-100"
+                        >
+                            <i class="bi bi-person-plus me-2"></i>Register to
+                            Invest
+                        </a>
+                        {% endif %} {% else %}
+                        <button class="btn btn-secondary btn-lg w-100" disabled>
+                            {{ property.status.value | title }}
+                        </button>
+                        {% endif %}
+
+                        <p class="text-muted small text-center mt-3 mb-0">
+                            <i class="bi bi-shield-check me-1"></i>Secure
+                            investment backed by real property
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endblock %}
+</div>

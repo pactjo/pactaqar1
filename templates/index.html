@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}PACT - Property Investment Platform{% endblock %}
+
+{% block content %}
+<section class="hero-section" style="position: relative; overflow: hidden;">
+    <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;">
+        <img src="{{ url_for('static', filename='images/pact-logo.png') }}" alt="" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.15;">
+    </div>
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <h1 class="display-4 fw-bold mb-4">Invest in Premium Real Estate</h1>
+                <p class="lead mb-4">Access institutional-grade property investments with as little as 100 JOD. Earn passive income through rental yields and capital appreciation.</p>
+                <div class="d-flex gap-3">
+                    <a href="{{ url_for('properties_list') }}" class="btn btn-light btn-lg">Browse Properties</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-outline-light btn-lg">Start Investing</a>
+                </div>
+            </div>
+            <div class="col-lg-6 text-center">
+                <p class="small opacity-75 mb-2">Our 5-Year Goals</p>
+                <div class="row g-4">
+                    <div class="col-6">
+                        <div class="bg-white bg-opacity-10 rounded-3 p-4">
+                            <h3 class="fw-bold mb-1">$10M+</h3>
+                            <p class="mb-0 opacity-75">Total Invested</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="bg-white bg-opacity-10 rounded-3 p-4">
+                            <h3 class="fw-bold mb-1">500+</h3>
+                            <p class="mb-0 opacity-75">Investors</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="bg-white bg-opacity-10 rounded-3 p-4">
+                            <h3 class="fw-bold mb-1">12%</h3>
+                            <p class="mb-0 opacity-75">Avg. Returns</p>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="bg-white bg-opacity-10 rounded-3 p-4">
+                            <h3 class="fw-bold mb-1">25+</h3>
+                            <p class="mb-0 opacity-75">Properties</p>
+                        </div>
+                    </div>
+                </div>
+                <p class="small opacity-50 mt-2">We just launched - these are our targets!</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Featured Properties</h2>
+            <p class="text-muted">Discover curated investment opportunities in prime locations</p>
+        </div>
+        
+        <div class="row g-4">
+            {% if properties %}
+                {% for property in properties %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card card-property h-100">
+                        <img src="{{ featured_images.get(property.id) or property.featured_image_url or 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400' }}" class="property-image" alt="{{ property.title }}">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="badge bg-{{ 'success' if property.status.value == 'funding' else 'primary' }} badge-status">
+                                    {{ property.status.value | title }}
+                                </span>
+                                {% if property.expected_roi %}
+                                <span class="badge bg-warning text-dark badge-status">{{ property.expected_roi }}% ROI</span>
+                                {% endif %}
+                            </div>
+                            <h5 class="card-title">{{ property.title }}</h5>
+                            <p class="text-muted small mb-2">
+                                <i class="bi bi-geo-alt me-1"></i>{{ property.city }}{% if property.country %}, {{ property.country }}{% endif %}
+                            </p>
+                            <p class="card-text small">{{ property.short_description or property.description[:100] }}...</p>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span>Funding Progress</span>
+                                    <span>{{ ((property.current_funding or 0) / property.funding_target * 100) | round(1) }}%</span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar bg-success" style="width: {{ ((property.current_funding or 0) / property.funding_target * 100) | round(1) }}%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="row text-center small text-muted">
+                                <div class="col-4 border-end">
+                                    <div class="fw-bold text-dark">${{ "{:,.0f}".format(property.funding_target) }}</div>
+                                    <div>Target</div>
+                                </div>
+                                <div class="col-4 border-end">
+                                    <div class="fw-bold text-dark">${{ "{:,.0f}".format(property.ticket_price) }}</div>
+                                    <div>Min. Invest</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="fw-bold text-dark">{{ property.investment_term_months or 36 }}mo</div>
+                                    <div>Term</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 pt-0">
+                            <a href="{{ url_for('property_detail', slug=property.slug) }}" class="btn btn-primary w-100">View Details</a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="col-12 text-center py-5">
+                    <i class="bi bi-building display-1 text-muted mb-3"></i>
+                    <h4>No Properties Available</h4>
+                    <p class="text-muted">Check back soon for new investment opportunities.</p>
+                </div>
+            {% endif %}
+        </div>
+        
+        {% if properties %}
+        <div class="text-center mt-4">
+            <a href="{{ url_for('properties_list') }}" class="btn btn-outline-primary btn-lg">View All Properties</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">How It Works</h2>
+            <p class="text-muted">Start your real estate investment journey in 4 simple steps</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-person-plus display-5 text-primary"></i>
+                        </div>
+                        <h5>1. Sign Up</h5>
+                        <p class="text-muted mb-0">Create your account and complete KYC verification to become an accredited investor.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-search display-5 text-primary"></i>
+                        </div>
+                        <h5>2. Browse</h5>
+                        <p class="text-muted mb-0">Explore curated property listings with detailed financials and documentation.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-credit-card display-5 text-primary"></i>
+                        </div>
+                        <h5>3. Invest</h5>
+                        <p class="text-muted mb-0">Purchase fractional shares with secure payments and digital contracts.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+                <div class="card text-center h-100">
+                    <div class="card-body">
+                        <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                            <i class="bi bi-graph-up-arrow display-5 text-primary"></i>
+                        </div>
+                        <h5>4. Earn</h5>
+                        <p class="text-muted mb-0">Receive rental income distributions and track your portfolio performance.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-4 mb-lg-0">
+                <h2 class="fw-bold mb-4">Why Invest with PACT?</h2>
+                <div class="d-flex mb-4">
+                    <div class="flex-shrink-0">
+                        <i class="bi bi-shield-check text-primary fs-3 me-3"></i>
+                    </div>
+                    <div>
+                        <h5>Secure & Transparent</h5>
+                        <p class="text-muted mb-0">Every investment is backed by real property and documented through SPV structures.</p>
+                    </div>
+                </div>
+                <div class="d-flex mb-4">
+                    <div class="flex-shrink-0">
+                        <i class="bi bi-cash-stack text-primary fs-3 me-3"></i>
+                    </div>
+                    <div>
+                        <h5>Low Minimum Investment</h5>
+                        <p class="text-muted mb-0">Start with as little as 100 JOD and diversify across multiple properties.</p>
+                    </div>
+                </div>
+                <div class="d-flex mb-4">
+                    <div class="flex-shrink-0">
+                        <i class="bi bi-pie-chart text-primary fs-3 me-3"></i>
+                    </div>
+                    <div>
+                        <h5>Regular Distributions</h5>
+                        <p class="text-muted mb-0">Receive quarterly rental income directly to your wallet.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card stat-card p-4">
+                    <p class="text-center small opacity-75 mb-3">Our Commitment</p>
+                    <div class="row text-center">
+                        <div class="col-6 border-end border-light mb-4">
+                            <h2>100%</h2>
+                            <p class="mb-0 opacity-75">Transparency</p>
+                        </div>
+                        <div class="col-6 mb-4">
+                            <h2>12%</h2>
+                            <p class="mb-0 opacity-75">Target Returns</p>
+                        </div>
+                        <div class="col-6 border-end border-light">
+                            <h2>5yr</h2>
+                            <p class="mb-0 opacity-75">Investment Term</p>
+                        </div>
+                        <div class="col-6">
+                            <h2>100</h2>
+                            <p class="mb-0 opacity-75">JOD Minimum</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="bg-light py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Fully Transparent, No Hidden Fees</h2>
+            <p class="text-muted">We believe in complete transparency. Here's exactly what you pay.</p>
+        </div>
+        
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 text-center p-4">
+                    <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                        <i class="bi bi-tag text-primary fs-4"></i>
+                    </div>
+                    <h4 class="text-primary">1.5%</h4>
+                    <h6>Acquisition Fee</h6>
+                    <p class="text-muted small mb-0">One-time fee at entry when you invest</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 text-center p-4">
+                    <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                        <i class="bi bi-calendar-check text-primary fs-4"></i>
+                    </div>
+                    <h4 class="text-primary">1.5%</h4>
+                    <h6>Annual Administration Fee</h6>
+                    <p class="text-muted small mb-0">Yearly fee for property management and administration</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 text-center p-4">
+                    <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                        <i class="bi bi-house-door text-primary fs-4"></i>
+                    </div>
+                    <h4 class="text-primary">10%</h4>
+                    <h6>Rental Revenue Fee</h6>
+                    <p class="text-muted small mb-0">Monthly fee on collected rents</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 text-center p-4">
+                    <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                        <i class="bi bi-box-arrow-right text-primary fs-4"></i>
+                    </div>
+                    <h4 class="text-primary">2.5% + 7%</h4>
+                    <h6>Exit & Performance Fee</h6>
+                    <p class="text-muted small mb-0">Exit fee plus performance fee upon property sale</p>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 text-center p-4">
+                    <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 60px; height: 60px;">
+                        <i class="bi bi-arrow-left-right text-primary fs-4"></i>
+                    </div>
+                    <h4 class="text-primary">2.5%</h4>
+                    <h6>Secondary Market Transfer</h6>
+                    <p class="text-muted small mb-0">Fee for exit window transfers</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

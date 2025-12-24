@@ -1,0 +1,169 @@
+Edits & upgrades:
+
+edit the following: when logging in as an admin, properties management, then- properties, then create- Creator  
+Creator  
+Title *
+Description  
+Short Description  
+Property Type  
+Address  
+City  
+State  
+Country  
+Postal Code  
+Latitude  
+Longitude  
+Funding Target *
+Current Funding  
+Ticket Price *
+Min Investment  
+Max Investment  
+Total Tickets  
+Tickets Sold  
+Expected Roi  
+Expected Rental Yield  
+Investment Term Months  
+Status  
+Status  
+Featured Image Url  
+Gallery Images  
+Documents List  
+Content Blocks  
+Extra Fields  
+Payment Link  
+Documents Requested  
+Funding Start Date  
+Funding End Date  
+Published At  
+Created At  
+Updated At  
+admin should be able to upload files (pdf, word, jpeg,png,and all sorts types of files), because this error shows up when i try to upload a file(*Invalid JSON)
+
+also when navigating to the following pages:Home
+User Management
+Property Management
+Transactions
+Documents
+SPV Management
+Accounting
+Settings
+Website Builder
+and create a listing for: User Management
+Property Management
+Transactions
+Documents
+SPV Management
+Accounting
+Settings
+Website Builder
+admin should be able to add information to the boxes without being required to enter a code and without-errors! 
+then when clicking the following: ''save-save and add another - save and contintue editing-cancel'' add another botton which is''publish''
+which should publish the addition-listing to the user-investor interface-accounts.
+
+when navigating to the fees config(from settings) add the following:  Fees, Revenue, and Performance Waterfall 
+5.1 PACT Fees 
+1. 1.5% Acquisition Fee (on entry) 
+2. 1.5% Annual Administration Fee 
+3. 1.5% Annual Developer Fee 
+4. 10% Fee on Collected Rental Revenues 
+5. 2.5% Exit Fee (upon sale) 
+6. 7% Performance Fee (on profitable exits) 
+7. 2.5% Secondary-Market Transfer Fee 
+All fees are payable to PACT as investment manager and SPV administrator. 
+5.2 Performance Waterfall (Net IRR Basis, Project-to-Date) 
+Tier 1 – Up to 8% Net IRR 
+• 100% to Investors (LP equivalent) 
+Tier 2 – 8% to 12% IRR 
+• 70% to Investors 
+• 30% to PACT 
+Tier 3 – 12% to 15% IRR 
+• 50% to Investors 
+• 50% to PACT 
+Tier 4 – Above 20% IRR 
+• 30% to Investors 
+• 70% to PACT 
+5.3 Calculation Principles 
+• IRR measured net of all costs, fees, and expenses 
+• Calculated at project exit 
+• Verified by independent auditor (or SPV auditor) 
+5 
+• Distributed according to tiers 
+• Disputes resolved by arbitration
+
+then edit the following: 
+ Contract Architecture (Three Core Agreements) 
+8.1 Agreement 1: PACT – Real Estate Developer 
+Must cover: 
+Sections 
+• Definitions 
+• Roles & responsibilities 
+• Project onboarding 
+• SPV creation workflow 
+• Land contribution / ownership transfer 
+• Developer obligations 
+• Construction/operation obligations 
+• Fee contributions (1.5% Developer Admin Fee) 
+• Reporting obligations 
+• Exit restrictions 
+• Confidentiality 
+• Indemnification 
+• Dispute resolution (arbitration) 
+Developer Covenants 
+• Accuracy of disclosures 
+• No related-party transactions without approval 
+• No unilateral SPV exit 
+• Compliance with escrow 
+8.2 Agreement 2: PACT – Investor 
+Must include: 
+7 
+• Eligibility representations 
+• KYC/AML compliance 
+• Subscription method 
+• Escrow payment instructions 
+• Risk disclosures 
+• No guarantees of return 
+• Share issuance process 
+• Distributions 
+• Transfer rights and restrictions 
+• Fee disclosures 
+• Performance waterfall 
+• Governance rights (vote, information) 
+• Waivers & indemnities 
+• Arbitration/jurisdiction 
+8.3 Agreement 3: Investor – Real Estate Developer 
+A shareholder agreement involving: 
+• Voting rights 
+• Class A/B share descriptions 
+• ROFR / Tag-along / Drag-along 
+• Dilution rules 
+• Anti-dilution protection (basic) 
+• Developer obligations 
+• Project disclosures 
+• Exit mechanisms 
+• Dividend policy 
+• Shareholder registry rules 
+• Dispute resolution 
+9. Operational SOP Integration 
+This Governance Manual aligns with PACT’s Manual-First MVP Framework, including: 
+• Website listings 
+• Investment request submission 
+• Manual KYC 
+• Manual ledger 
+• Email-based contracting 
+• Payment confirmations 
+• SPV registration 
+• Quarterly distributions 
+• Investor relations 
+
+11. Appendices for Legal Drafting 
+These should be attached when lawyers finalize: 
+Appendix A — Fee Sheet 
+(all percentages + examples) 
+Appendix B — IRR Calculation Method 
+Appendix C — Sample SPV Term Sheet 
+Appendix D — Escrow Agreement Template 
+Appendix E — KYC/AML Requirements 
+Appendix F — Developer Disclosure Checklist 
+Appendix G — Investor Risk Disclosure Statement
+   
+

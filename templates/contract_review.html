@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Contract Review - PACT{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="fw-bold mb-1">Investment Contract Review</h2>
+                    <p class="text-muted mb-0">Reference: {{ investment.reference_number }}</p>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-warning text-dark fs-6">Step 2 of 3</span>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-file-text me-2"></i>Investment Agreement</h5>
+                        </div>
+                        <div class="card-body" style="max-height: 500px; overflow-y: auto;">
+                            <h4>SUBSCRIPTION AGREEMENT</h4>
+                            <p class="text-muted">Property: {{ investment.property.title }}</p>
+                            
+                            <hr>
+                            
+                            <p><strong>1. SUBSCRIPTION</strong></p>
+                            <p>The undersigned investor ("Investor") hereby subscribes for {{ investment.tickets_purchased }} ticket(s) in {{ investment.property.title }} SPV ("the Company") at a price of ${{ "{:,.2f}".format(investment.property.ticket_price) }} per ticket, for a total subscription amount of ${{ "{:,.2f}".format(investment.amount) }}.</p>
+                            
+                            <p><strong>2. INVESTOR INFORMATION</strong></p>
+                            <ul>
+                                <li>Name: {{ current_user.full_name }}</li>
+                                <li>Email: {{ current_user.email }}</li>
+                                <li>Investment Reference: {{ investment.reference_number }}</li>
+                            </ul>
+                            
+                            <p><strong>3. REPRESENTATIONS AND WARRANTIES</strong></p>
+                            <p>The Investor represents and warrants that:</p>
+                            <ul>
+                                <li>The Investor has received and reviewed all information necessary to make an informed investment decision.</li>
+                                <li>The Investor has sufficient knowledge and experience in financial matters to evaluate the merits and risks of the investment.</li>
+                                <li>The Investor understands that the investment is speculative and involves substantial risk.</li>
+                                <li>The Investor can afford to lose the entire investment.</li>
+                            </ul>
+                            
+                            <p><strong>4. PROPERTY DETAILS</strong></p>
+                            <ul>
+                                <li>Property: {{ investment.property.title }}</li>
+                                <li>Location: {{ investment.property.address }}, {{ investment.property.city }}</li>
+                                <li>Funding Target: ${{ "{:,.2f}".format(investment.property.funding_target) }}</li>
+                                <li>Expected ROI: {{ investment.property.expected_roi or '10' }}%</li>
+                                <li>Investment Term: {{ investment.property.investment_term_months or 36 }} months</li>
+                            </ul>
+                            
+                            <p><strong>5. FEES</strong></p>
+                            <ul>
+                                <li>Platform Fee: {{ (fees_config.platform_fee * 100)|round(1) }}% of investment amount (${{ "{:,.2f}".format(investment.platform_fee) }})</li>
+                                <li>Management Fee: {{ (fees_config.management_fee * 100)|round(1) }}% annually</li>
+                                <li>Distribution Fee: {{ (fees_config.distribution_fee * 100)|round(1) }}% of distributions</li>
+                            </ul>
+                            
+                            <p><strong>6. DISTRIBUTIONS</strong></p>
+                            <p>The Company will distribute rental income and capital gains to investors on a quarterly basis, proportional to each investor's ownership stake, less applicable fees.</p>
+                            
+                            <p><strong>7. SHARE CERTIFICATES</strong></p>
+                            <p>Upon successful completion of the funding target and payment confirmation, the Investor will receive digital share certificates representing their ownership interest in the SPV.</p>
+                            
+                            <p><strong>8. RISK DISCLOSURE</strong></p>
+                            <p>The Investor acknowledges the following risks:</p>
+                            <ul>
+                                <li>Real estate investments are illiquid and may not be easily sold.</li>
+                                <li>Property values may decline.</li>
+                                <li>Rental income is not guaranteed.</li>
+                                <li>The investment may result in partial or total loss of principal.</li>
+                            </ul>
+                            
+                            <p><strong>9. GOVERNING LAW</strong></p>
+                            <p>This Agreement shall be governed by and construed in accordance with applicable laws.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4">
+                    <div class="card sticky-top" style="top: 100px;">
+                        <div class="card-body">
+                            <h5 class="mb-3">Investment Summary</h5>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Property</span>
+                                    <span class="fw-bold">{{ investment.property.title[:20] }}...</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Tickets</span>
+                                    <span class="fw-bold">{{ investment.tickets_purchased }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Investment Amount</span>
+                                    <span class="fw-bold">${{ "{:,.2f}".format(investment.amount - investment.platform_fee) }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Platform Fee</span>
+                                    <span>${{ "{:,.2f}".format(investment.platform_fee) }}</span>
+                                </div>
+                                <hr>
+                                <div class="d-flex justify-content-between fs-5 fw-bold">
+                                    <span>Total</span>
+                                    <span>${{ "{:,.2f}".format(investment.amount) }}</span>
+                                </div>
+                            </div>
+                            
+                            <form action="{{ url_for('sign_contract', investment_id=investment.id) }}" method="POST">
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="agreeTerms" required>
+                                    <label class="form-check-label small" for="agreeTerms">
+                                        I have read and agree to the terms of this Investment Agreement
+                                    </label>
+                                </div>
+                                
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-primary btn-lg">
+                                        <i class="bi bi-pen me-2"></i>Sign Contract
+                                    </button>
+                                    <a href="{{ url_for('investor_dashboard') }}" class="btn btn-outline-secondary">
+                                        Cancel
+                                    </a>
+                                </div>
+                            </form>
+                            
+                            <p class="text-muted small text-center mt-3 mb-0">
+                                <i class="bi bi-lock me-1"></i>Your signature is legally binding
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

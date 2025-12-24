@@ -1,0 +1,287 @@
+{% extends 'admin/master_custom.html' %}
+
+{% block admin_content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-pen me-2"></i>E-Signature Request Details</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('esignaturerequest.index_view') }}">E-Signature Requests</a></li>
+                    <li class="breadcrumb-item active">Details</li>
+                </ol>
+            </nav>
+        </div>
+        <a href="{{ url_for('esignaturerequest.index_view') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to List
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Request Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="text-muted small">Request ID</label>
+                                <div><code>{{ esign.id }}</code></div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="text-muted small">Status</label>
+                                <div>
+                                    {% set status_colors = {'DRAFT': 'secondary', 'SENT': 'warning', 'VIEWED': 'info', 'SIGNED': 'success', 'DECLINED': 'danger', 'EXPIRED': 'dark', 'CANCELLED': 'dark'} %}
+                                    <span class="badge bg-{{ status_colors.get(esign.status.name, 'secondary') }} fs-6">
+                                        {{ esign.status.value.title() }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="text-muted small">Provider</label>
+                                <div>{{ esign.provider or 'Internal' }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="text-muted small">Signer</label>
+                                <div>
+                                    {% if esign.user %}
+                                    <a href="{{ url_for('admin_user_profile', user_id=esign.user.id) }}">{{ esign.user.full_name }}</a>
+                                    <div class="small text-muted">{{ esign.user.email }}</div>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="text-muted small">Investment</label>
+                                <div>
+                                    {% if esign.investment %}
+                                    <a href="{{ url_for('investment.details_view', id=esign.investment.id) }}">{{ esign.investment.reference_number }}</a>
+                                    <div class="small text-muted">{{ esign.investment.property.title if esign.investment.property else '-' }}</div>
+                                    {% else %}
+                                    <span class="text-muted">-</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Timeline</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-primary"></div>
+                            <div class="timeline-content">
+                                <h6 class="mb-1">Created</h6>
+                                <small class="text-muted">{{ esign.created_at.strftime('%Y-%m-%d %H:%M') if esign.created_at else '-' }}</small>
+                            </div>
+                        </div>
+                        {% if esign.sent_at %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-warning"></div>
+                            <div class="timeline-content">
+                                <h6 class="mb-1">Sent</h6>
+                                <small class="text-muted">{{ esign.sent_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if esign.viewed_at %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-info"></div>
+                            <div class="timeline-content">
+                                <h6 class="mb-1">Viewed</h6>
+                                <small class="text-muted">{{ esign.viewed_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% if esign.signed_at %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker bg-success"></div>
+                            <div class="timeline-content">
+                                <h6 class="mb-1">Signed</h6>
+                                <small class="text-muted">{{ esign.signed_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if esign.document %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Document</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6>{{ esign.document.name }}</h6>
+                            <p class="text-muted mb-0">
+                                {% if esign.document.is_signed %}
+                                <span class="badge bg-success"><i class="bi bi-check me-1"></i>Signed</span>
+                                {% else %}
+                                <span class="badge bg-warning"><i class="bi bi-clock me-1"></i>Pending</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div>
+                            {% if esign.document.file_url %}
+                            <a href="{{ esign.document.file_url }}" target="_blank" class="btn btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i>View
+                            </a>
+                            <a href="{{ esign.document.file_url }}" download class="btn btn-outline-secondary">
+                                <i class="bi bi-download me-1"></i>Download
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Actions</h5>
+                </div>
+                <div class="card-body">
+                    {% if esign.status.name == 'DRAFT' %}
+                    <form action="{{ url_for('admin_esign_action', esign_id=esign.id) }}" method="POST" class="mb-2">
+                        <input type="hidden" name="action" value="send">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-send me-1"></i>Send to Signer
+                        </button>
+                    </form>
+                    {% endif %}
+                    
+                    {% if esign.status.name in ['SENT', 'VIEWED'] %}
+                    <form action="{{ url_for('admin_esign_action', esign_id=esign.id) }}" method="POST" class="mb-2">
+                        <input type="hidden" name="action" value="reminder">
+                        <button type="submit" class="btn btn-warning w-100">
+                            <i class="bi bi-bell me-1"></i>Send Reminder
+                        </button>
+                    </form>
+                    <form action="{{ url_for('admin_esign_action', esign_id=esign.id) }}" method="POST" class="mb-2" onsubmit="return confirm('Mark this contract as signed?')">
+                        <input type="hidden" name="action" value="confirm">
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-check-circle me-1"></i>Confirm Signed
+                        </button>
+                    </form>
+                    {% endif %}
+                    
+                    {% if esign.status.name not in ['SIGNED', 'CANCELLED', 'EXPIRED'] %}
+                    <form action="{{ url_for('admin_esign_action', esign_id=esign.id) }}" method="POST" onsubmit="return confirm('Cancel this e-signature request?')">
+                        <input type="hidden" name="action" value="cancel">
+                        <button type="submit" class="btn btn-outline-danger w-100">
+                            <i class="bi bi-x-circle me-1"></i>Cancel Request
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="text-muted small">Expires At</label>
+                        <div>{{ esign.expires_at.strftime('%Y-%m-%d %H:%M') if esign.expires_at else 'No expiry' }}</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-muted small">Reminders Sent</label>
+                        <div>{{ esign.reminder_count or 0 }}</div>
+                    </div>
+                    {% if esign.last_reminder_at %}
+                    <div class="mb-3">
+                        <label class="text-muted small">Last Reminder</label>
+                        <div>{{ esign.last_reminder_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+.timeline-item {
+    position: relative;
+    padding-bottom: 1.5rem;
+}
+.timeline-marker {
+    position: absolute;
+    left: -26px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px #dee2e6;
+}
+.timeline-content {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1rem;
+}
+</style>
+
+<script>
+function sendContract(esignId) {
+    if (confirm('Send contract to signer?')) {
+        fetch(`/api/contracts/send/${esignId}`, {method: 'POST', headers: {'Content-Type': 'application/json'}})
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); else alert(d.error || 'Error'); })
+        .catch(e => alert('Error sending contract'));
+    }
+}
+function sendReminder(esignId) {
+    if (confirm('Send reminder to signer?')) {
+        fetch(`/api/contracts/reminder/${esignId}`, {method: 'POST', headers: {'Content-Type': 'application/json'}})
+        .then(r => r.json())
+        .then(d => { if (d.success) { alert('Reminder sent!'); location.reload(); } else alert(d.error || 'Error'); })
+        .catch(e => alert('Error sending reminder'));
+    }
+}
+function markSigned(esignId) {
+    if (confirm('Mark this contract as signed?')) {
+        fetch(`/api/contracts/sign/${esignId}`, {method: 'POST', headers: {'Content-Type': 'application/json'}})
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); else alert(d.error || 'Error'); })
+        .catch(e => alert('Error marking as signed'));
+    }
+}
+function cancelRequest(esignId) {
+    if (confirm('Cancel this e-signature request?')) {
+        fetch(`/api/esign/cancel/${esignId}`, {method: 'POST', headers: {'Content-Type': 'application/json'}})
+        .then(r => r.json())
+        .then(d => { if (d.success) location.reload(); else alert(d.error || 'Error'); })
+        .catch(e => alert('Error cancelling request'));
+    }
+}
+</script>
+{% endblock %}

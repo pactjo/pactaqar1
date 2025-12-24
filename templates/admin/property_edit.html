@@ -1,0 +1,343 @@
+{% extends 'admin/model/edit.html' %}
+
+{% block head_css %}
+{{ super() }}
+<style>
+.file-upload-section {
+    margin: 20px 0;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+}
+.file-upload-section h5 {
+    margin-bottom: 15px;
+    color: #495057;
+    font-weight: 600;
+}
+.upload-dropzone {
+    border: 2px dashed #6c757d;
+    border-radius: 8px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: #fff;
+}
+.upload-dropzone:hover,
+.upload-dropzone.dragover {
+    border-color: #0d6efd;
+    background: #e7f1ff;
+}
+.upload-dropzone i {
+    font-size: 48px;
+    color: #6c757d;
+    margin-bottom: 15px;
+}
+.upload-dropzone.dragover i {
+    color: #0d6efd;
+}
+.upload-dropzone p {
+    margin: 0;
+    color: #6c757d;
+}
+.upload-dropzone .accepted-types {
+    font-size: 12px;
+    color: #adb5bd;
+    margin-top: 10px;
+}
+.uploaded-files-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+.uploaded-file-item {
+    position: relative;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #fff;
+}
+.uploaded-file-item img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+}
+.uploaded-file-item .file-icon {
+    width: 100%;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fa;
+}
+.uploaded-file-item .file-icon i {
+    font-size: 48px;
+    color: #6c757d;
+}
+.uploaded-file-item .file-info {
+    padding: 10px;
+    font-size: 12px;
+    word-break: break-word;
+}
+.uploaded-file-item .delete-btn {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: rgba(220, 53, 69, 0.9);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.uploaded-file-item .delete-btn:hover {
+    background: #dc3545;
+}
+.uploading-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255,255,255,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.validation-warning {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+.validation-warning i {
+    color: #856404;
+    margin-right: 8px;
+}
+.featured-image-preview {
+    max-width: 300px;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+.upload-input { display: none; }
+</style>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.querySelector('form');
+    var formActions = document.querySelector('.form-group:last-child, .admin-form-actions, .form-actions');
+    var propertyId = '{{ model.id }}';
+    
+    if (formActions) {
+        var publishBtn = document.createElement('button');
+        publishBtn.type = 'submit';
+        publishBtn.name = 'action';
+        publishBtn.value = 'save_and_publish';
+        publishBtn.className = 'btn btn-success';
+        publishBtn.innerHTML = '<i class="fa fa-globe"></i> Publish';
+        publishBtn.style.marginLeft = '10px';
+        
+        var cancelLink = formActions.querySelector('a.btn-danger, a[href*="admin"]');
+        if (cancelLink) {
+            cancelLink.parentNode.insertBefore(publishBtn, cancelLink);
+        } else {
+            formActions.appendChild(publishBtn);
+        }
+    }
+    
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            var clickedBtn = document.activeElement;
+            if (clickedBtn && clickedBtn.value === 'save_and_publish') {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'publish_after_save';
+                input.value = 'true';
+                form.appendChild(input);
+            }
+        });
+    }
+    
+    if (propertyId && propertyId !== 'None' && propertyId !== '') {
+        insertFileUploadSections(propertyId);
+    } else {
+        showSaveFirstMessage();
+    }
+});
+
+function showSaveFirstMessage() {
+    var form = document.querySelector('form');
+    var firstFormGroup = form ? form.querySelector('.form-group') : null;
+    
+    var notice = document.createElement('div');
+    notice.className = 'validation-warning';
+    notice.innerHTML = '<i class="bi bi-info-circle"></i><strong>Save as Draft First:</strong> Please save the property as a draft before uploading images. After saving, you can upload featured image, gallery images, and documents.';
+    
+    if (firstFormGroup) {
+        firstFormGroup.parentNode.insertBefore(notice, firstFormGroup);
+    }
+}
+
+function insertFileUploadSections(propertyId) {
+    var form = document.querySelector('form');
+    var firstFormGroup = form ? form.querySelector('.form-group') : null;
+    
+    if (firstFormGroup) {
+        var featuredSection = createUploadSection('Featured Image', 'featured_image', propertyId, false);
+        firstFormGroup.parentNode.insertBefore(featuredSection, firstFormGroup);
+        loadExistingMedia(propertyId, 'featured_image', featuredSection.querySelector('.uploaded-files-grid'));
+        
+        var gallerySection = createUploadSection('Gallery Images', 'gallery_image', propertyId, true);
+        firstFormGroup.parentNode.insertBefore(gallerySection, firstFormGroup);
+        loadExistingMedia(propertyId, 'gallery_image', gallerySection.querySelector('.uploaded-files-grid'));
+        
+        var documentsSection = createUploadSection('Documents', 'document', propertyId, true);
+        firstFormGroup.parentNode.insertBefore(documentsSection, firstFormGroup);
+        loadExistingMedia(propertyId, 'document', documentsSection.querySelector('.uploaded-files-grid'));
+    }
+}
+
+function createUploadSection(title, mediaType, propertyId, multiple) {
+    var section = document.createElement('div');
+    section.className = 'file-upload-section';
+    section.innerHTML = `
+        <h5><i class="bi bi-${mediaType === 'document' ? 'file-earmark-text' : 'image'}"></i> ${title}</h5>
+        <div class="upload-dropzone" data-type="${mediaType}" data-property="${propertyId}" data-multiple="${multiple}">
+            <i class="bi bi-cloud-arrow-up"></i>
+            <p><strong>Drag & Drop</strong> files here or <strong>click</strong> to browse</p>
+            <p class="accepted-types">${mediaType === 'document' ? 'Accepted: PDF, DOC, DOCX, XLS, XLSX, TXT' : 'Accepted: JPG, JPEG, PNG, WEBP'}</p>
+            <input type="file" class="upload-input" ${multiple ? 'multiple' : ''} 
+                   accept="${mediaType === 'document' ? '.pdf,.doc,.docx,.xls,.xlsx,.txt' : '.jpg,.jpeg,.png,.webp'}">
+        </div>
+        <div class="uploaded-files-grid"></div>
+    `;
+    
+    var dropzone = section.querySelector('.upload-dropzone');
+    var input = section.querySelector('.upload-input');
+    var filesGrid = section.querySelector('.uploaded-files-grid');
+    
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(function(evt) {
+        dropzone.addEventListener(evt, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        });
+    });
+    
+    ['dragenter', 'dragover'].forEach(function(evt) {
+        dropzone.addEventListener(evt, function() { dropzone.classList.add('dragover'); });
+    });
+    
+    ['dragleave', 'drop'].forEach(function(evt) {
+        dropzone.addEventListener(evt, function() { dropzone.classList.remove('dragover'); });
+    });
+    
+    dropzone.addEventListener('drop', function(e) {
+        handleFiles(e.dataTransfer.files, mediaType, propertyId, filesGrid);
+    });
+    
+    dropzone.addEventListener('click', function(e) {
+        if (e.target.tagName !== 'INPUT') input.click();
+    });
+    
+    input.addEventListener('change', function(e) {
+        handleFiles(e.target.files, mediaType, propertyId, filesGrid);
+        input.value = '';
+    });
+    
+    return section;
+}
+
+function handleFiles(files, mediaType, propertyId, filesGrid) {
+    Array.from(files).forEach(function(file) {
+        uploadFile(file, mediaType, propertyId, filesGrid);
+    });
+}
+
+function uploadFile(file, mediaType, propertyId, filesGrid) {
+    var formData = new FormData();
+    formData.append('file', file);
+    formData.append('media_type', mediaType);
+    
+    var tempItem = document.createElement('div');
+    tempItem.className = 'uploaded-file-item';
+    tempItem.innerHTML = `
+        <div class="file-icon"><i class="bi bi-hourglass-split"></i></div>
+        <div class="file-info">Uploading ${file.name}...</div>
+    `;
+    filesGrid.appendChild(tempItem);
+    
+    fetch('/api/properties/' + propertyId + '/media/upload', {
+        method: 'POST',
+        body: formData
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) {
+            tempItem.remove();
+            addFileToGrid(data.media, filesGrid, propertyId);
+        } else {
+            tempItem.innerHTML = `<div class="file-info text-danger">${data.error}</div>`;
+            setTimeout(function() { tempItem.remove(); }, 3000);
+        }
+    })
+    .catch(function(err) {
+        tempItem.innerHTML = `<div class="file-info text-danger">Upload failed</div>`;
+        setTimeout(function() { tempItem.remove(); }, 3000);
+    });
+}
+
+function loadExistingMedia(propertyId, mediaType, filesGrid) {
+    fetch('/api/properties/' + propertyId + '/media?media_type=' + mediaType)
+    .then(function(r) { return r.json(); })
+    .then(function(files) {
+        files.forEach(function(f) { addFileToGrid(f, filesGrid, propertyId); });
+    });
+}
+
+function addFileToGrid(media, filesGrid, propertyId) {
+    var item = document.createElement('div');
+    item.className = 'uploaded-file-item';
+    item.dataset.id = media.id;
+    
+    var isImage = media.mime_type && media.mime_type.startsWith('image/');
+    
+    item.innerHTML = `
+        ${isImage ? '<img src="' + media.url + '" alt="' + media.filename + '">' : 
+                   '<div class="file-icon"><i class="bi bi-file-earmark-text"></i></div>'}
+        <div class="file-info">${media.filename}</div>
+        <button type="button" class="delete-btn" title="Delete"><i class="bi bi-x"></i></button>
+    `;
+    
+    item.querySelector('.delete-btn').addEventListener('click', function() {
+        if (confirm('Delete this file?')) {
+            deleteMedia(propertyId, media.id, item);
+        }
+    });
+    
+    filesGrid.appendChild(item);
+}
+
+function deleteMedia(propertyId, mediaId, item) {
+    fetch('/api/properties/' + propertyId + '/media/' + mediaId, { method: 'DELETE' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.success) item.remove();
+    });
+}
+</script>
+
+<style>
+.btn-success { background-color: #28a745; border-color: #28a745; color: white; }
+.btn-success:hover { background-color: #218838; border-color: #1e7e34; }
+</style>
+{% endblock %}

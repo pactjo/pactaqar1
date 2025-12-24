@@ -1,0 +1,106 @@
+{% extends 'admin/master_custom.html' %}
+
+{% block admin_content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-folder me-2"></i>{{ property.title }} - Documents</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('property.index_view') }}">Properties</a></li>
+                    <li class="breadcrumb-item active">Documents</li>
+                </ol>
+            </nav>
+        </div>
+        <a href="{{ url_for('property.edit_view', id=property.id) }}" class="btn btn-primary">
+            <i class="bi bi-pencil me-1"></i>Edit Property
+        </a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="btn-group" role="group">
+                <a href="{{ url_for('admin_property_funding', property_id=property.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-graph-up me-1"></i>Funding
+                </a>
+                <a href="{{ url_for('admin_property_investors', property_id=property.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-people me-1"></i>Investors
+                </a>
+                <a href="{{ url_for('admin_property_documents', property_id=property.id) }}" class="btn btn-primary active">
+                    <i class="bi bi-folder me-1"></i>Documents
+                </a>
+                <a href="{{ url_for('property.edit_view', id=property.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-gear me-1"></i>Settings
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Property Documents</h5>
+            <span class="badge bg-primary">{{ documents|length }} documents</span>
+        </div>
+        <div class="card-body">
+            {% if documents %}
+            <div class="row g-4">
+                {% for doc in documents %}
+                <div class="col-md-4 col-lg-3">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            {% set ext = (doc.file_type or doc.file_url.split('.')[-1] if doc.file_url else '')|lower %}
+                            {% if ext in ['jpg', 'jpeg', 'png', 'gif', 'webp'] %}
+                            <i class="bi bi-file-image fs-1 text-primary"></i>
+                            {% elif ext == 'pdf' %}
+                            <i class="bi bi-file-pdf fs-1 text-danger"></i>
+                            {% elif ext in ['doc', 'docx'] %}
+                            <i class="bi bi-file-word fs-1 text-primary"></i>
+                            {% elif ext in ['xls', 'xlsx'] %}
+                            <i class="bi bi-file-excel fs-1 text-success"></i>
+                            {% else %}
+                            <i class="bi bi-file-earmark fs-1 text-secondary"></i>
+                            {% endif %}
+                            
+                            <h6 class="mt-3 mb-1 text-truncate" title="{{ doc.name }}">{{ doc.name }}</h6>
+                            <small class="text-muted d-block">{{ doc.document_category or 'General' }}</small>
+                            <small class="text-muted d-block mb-3">
+                                <i class="bi bi-{{ 'globe' if doc.is_public else 'lock' }} me-1"></i>
+                                {{ 'Public' if doc.is_public else 'Private' }}
+                            </small>
+                            
+                            <div class="btn-group btn-group-sm">
+                                {% if doc.file_url %}
+                                <a href="{{ doc.file_url }}" target="_blank" class="btn btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ doc.file_url }}" download class="btn btn-outline-success">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-folder fs-1 text-muted"></i>
+                <h5 class="mt-3 text-muted">No Documents</h5>
+                <p class="text-muted">No documents have been uploaded for this property yet.</p>
+                <a href="{{ url_for('property.edit_view', id=property.id) }}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Add Documents
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="{{ url_for('property.index_view') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Properties
+        </a>
+    </div>
+</div>
+{% endblock %}

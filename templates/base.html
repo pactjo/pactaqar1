@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PACT Investment Platform{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #1a365d;
+            --secondary-color: #2c5282;
+            --accent-color: #3182ce;
+            --success-color: #38a169;
+            --warning-color: #dd6b20;
+            --danger-color: #e53e3e;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f7fafc;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+        }
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        }
+        .btn-primary {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        .card {
+            border: none;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-radius: 12px;
+        }
+        .card-property {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card-property:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+        }
+        .property-image {
+            height: 200px;
+            object-fit: cover;
+            border-radius: 12px 12px 0 0;
+        }
+        .progress {
+            height: 8px;
+            border-radius: 4px;
+        }
+        .badge-status {
+            font-size: 0.75rem;
+            padding: 0.35em 0.65em;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border-radius: 16px;
+        }
+        .stat-card h2 {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .sidebar {
+            min-height: calc(100vh - 56px);
+            background: white;
+            border-right: 1px solid #e2e8f0;
+        }
+        .sidebar .nav-link {
+            color: #4a5568;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            margin: 0.25rem 0.5rem;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background: #edf2f7;
+            color: var(--primary-color);
+        }
+        .footer {
+            background: var(--primary-color);
+            color: white;
+            padding: 3rem 0;
+        }
+        .hero-section {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 4rem 0;
+        }
+        .alert-flash {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1050;
+            min-width: 300px;
+        }
+        
+        /* RTL Support */
+        [dir="rtl"] .navbar-nav {
+            padding-right: 0;
+        }
+        [dir="rtl"] .me-1, [dir="rtl"] .me-2, [dir="rtl"] .me-3, [dir="rtl"] .me-4 {
+            margin-right: 0 !important;
+            margin-left: 0.25rem !important;
+        }
+        [dir="rtl"] .me-2 { margin-left: 0.5rem !important; }
+        [dir="rtl"] .me-3 { margin-left: 1rem !important; }
+        [dir="rtl"] .me-auto { margin-left: auto !important; margin-right: 0 !important; }
+        [dir="rtl"] .ms-2 { margin-right: 0.5rem !important; margin-left: 0 !important; }
+        [dir="rtl"] .ms-auto { margin-right: auto !important; margin-left: 0 !important; }
+        [dir="rtl"] .text-end { text-align: left !important; }
+        [dir="rtl"] .text-start { text-align: right !important; }
+        [dir="rtl"] .border-end { border-right: none !important; border-left: 1px solid #dee2e6 !important; }
+        [dir="rtl"] .border-start { border-left: none !important; border-right: 1px solid #dee2e6 !important; }
+        [dir="rtl"] .float-end { float: left !important; }
+        [dir="rtl"] .float-start { float: right !important; }
+        [dir="rtl"] .dropdown-menu-end { left: 0; right: auto; }
+        [dir="rtl"] .alert-flash { left: 20px; right: auto; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <img src="{{ url_for('static', filename='images/pact-logo.png') }}" alt="PACT" height="45" style="border-radius: 4px;">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('properties_list') }}">Properties</a>
+                    </li>
+                    {% if current_user %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('investor_dashboard') }}">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('portfolio_page') }}">Portfolio</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('wallet_page') }}">Wallet</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('documents_page') }}">Documents</a>
+                    </li>
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav">
+                    <li class="nav-item dropdown me-2">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-globe me-1"></i><span id="current-lang">EN</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item lang-option" href="#" data-lang="en" data-dir="ltr">English</a></li>
+                            <li><a class="dropdown-item lang-option" href="#" data-lang="ar" data-dir="rtl">العربية</a></li>
+                        </ul>
+                    </li>
+                    {% if current_user %}
+                        {% if current_user.role.value in ['admin', 'super_admin'] %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('admin.index') }}">
+                                <i class="bi bi-gear me-1"></i>Admin
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle me-1"></i>{{ current_user.email }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ url_for('investor_dashboard') }}">My Dashboard</a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('kyc_onboarding') }}">KYC Status</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('login') }}">Login</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-light btn-sm ms-2" href="{{ url_for('register') }}">Get Started</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-flash alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="footer mt-5">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4 mb-4">
+                    <h5><img src="{{ url_for('static', filename='images/pact-logo.png') }}" alt="PACT" height="30" style="filter: brightness(0) invert(1);"></h5>
+                    <p class="text-light opacity-75">Democratizing real estate investment through fractional ownership. A digital investing platform making property investment accessible to everyone.</p>
+                </div>
+                <div class="col-md-2 mb-4">
+                    <h6>Platform</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="{{ url_for('properties_list') }}" class="text-light opacity-75 text-decoration-none">Properties</a></li>
+                        <li><a href="{{ url_for('about_page') }}" class="text-light opacity-75 text-decoration-none">About Us</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-2 mb-4">
+                    <h6>Legal</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="{{ url_for('terms_page') }}" class="text-light opacity-75 text-decoration-none">Terms of Use</a></li>
+                        <li><a href="{{ url_for('privacy_page') }}" class="text-light opacity-75 text-decoration-none">Privacy Policy</a></li>
+                        <li><a href="{{ url_for('risks_page') }}" class="text-light opacity-75 text-decoration-none">Risk Disclosure</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <h6>Contact</h6>
+                    <p class="text-light opacity-75 mb-1"><i class="bi bi-envelope me-2"></i>pactaeci@gmail.com</p>
+                    <p class="text-light opacity-75"><i class="bi bi-telephone me-2"></i>00962790191866</p>
+                </div>
+            </div>
+            <hr class="opacity-25">
+            <p class="text-center text-light opacity-50 mb-0">&copy; 2025 PACT Investment Platform. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/translations.js') }}"></script>
+    <script>
+        setTimeout(function() {
+            document.querySelectorAll('.alert-flash').forEach(function(alert) {
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

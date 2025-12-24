@@ -1,0 +1,44 @@
+{% extends 'admin/model/create.html' %}
+
+{% block tail_js %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var form = document.querySelector('form');
+    var submitBtns = document.querySelector('.form-group:last-child');
+    
+    if (submitBtns) {
+        var publishBtn = document.createElement('button');
+        publishBtn.type = 'submit';
+        publishBtn.name = 'action';
+        publishBtn.value = 'save_and_publish';
+        publishBtn.className = 'btn btn-success';
+        publishBtn.innerHTML = '<i class="fa fa-globe"></i> Save & Publish';
+        publishBtn.style.marginLeft = '5px';
+        
+        var saveBtn = submitBtns.querySelector('input[type="submit"], button[type="submit"]');
+        if (saveBtn) {
+            saveBtn.parentNode.insertBefore(publishBtn, saveBtn.nextSibling);
+        }
+    }
+    
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            var clickedBtn = document.activeElement;
+            if (clickedBtn && clickedBtn.value === 'save_and_publish') {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'publish_after_save';
+                input.value = 'true';
+                form.appendChild(input);
+            }
+        });
+    }
+});
+</script>
+
+<style>
+.btn-success { background-color: #28a745; border-color: #28a745; color: white; }
+.btn-success:hover { background-color: #218838; border-color: #1e7e34; }
+</style>
+{% endblock %}

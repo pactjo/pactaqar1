@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}KYC Verification - PACT{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-shield-check me-2"></i>KYC Verification</h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if kyc.status.value == 'approved' %}
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle me-2"></i>Your KYC verification has been approved. You can now invest in properties.
+                    </div>
+                    <a href="{{ url_for('properties_list') }}" class="btn btn-primary">Browse Properties</a>
+                    
+                    {% elif kyc.status.value == 'submitted' %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-hourglass-split me-2"></i>Your KYC application has been submitted and is under review. We'll notify you once it's processed.
+                    </div>
+                    
+                    {% elif kyc.status.value == 'rejected' %}
+                    <div class="alert alert-danger">
+                        <i class="bi bi-x-circle me-2"></i>Your KYC application was rejected. 
+                        {% if kyc.rejection_reason %}Reason: {{ kyc.rejection_reason }}{% endif %}
+                        Please update your information and resubmit.
+                    </div>
+                    {% endif %}
+                    
+                    {% if kyc.status.value not in ['approved', 'submitted'] %}
+                    <form method="POST">
+                        <h5 class="mb-3">Personal Information</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="date_of_birth" class="form-label">Date of Birth</label>
+                                <input type="date" class="form-control" id="date_of_birth" name="date_of_birth" 
+                                       value="{{ kyc.date_of_birth or '' }}" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="nationality" class="form-label">Nationality</label>
+                                <input type="text" class="form-control" id="nationality" name="nationality" 
+                                       value="{{ kyc.nationality or '' }}" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="country_of_residence" class="form-label">Country of Residence</label>
+                            <input type="text" class="form-control" id="country_of_residence" name="country_of_residence" 
+                                   value="{{ kyc.country_of_residence or '' }}" required>
+                        </div>
+                        
+                        <h5 class="mb-3 mt-4">Address</h5>
+                        <div class="mb-3">
+                            <label for="address_line1" class="form-label">Address Line 1</label>
+                            <input type="text" class="form-control" id="address_line1" name="address_line1" 
+                                   value="{{ kyc.address_line1 or '' }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="address_line2" class="form-label">Address Line 2 (Optional)</label>
+                            <input type="text" class="form-control" id="address_line2" name="address_line2" 
+                                   value="{{ kyc.address_line2 or '' }}">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="city" class="form-label">City</label>
+                                <input type="text" class="form-control" id="city" name="city" 
+                                       value="{{ kyc.city or '' }}" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="state" class="form-label">State/Province</label>
+                                <input type="text" class="form-control" id="state" name="state" 
+                                       value="{{ kyc.state or '' }}" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="postal_code" class="form-label">Postal Code</label>
+                                <input type="text" class="form-control" id="postal_code" name="postal_code" 
+                                       value="{{ kyc.postal_code or '' }}" required>
+                            </div>
+                        </div>
+                        
+                        <h5 class="mb-3 mt-4">Identification</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="id_type" class="form-label">ID Type</label>
+                                <select class="form-select" id="id_type" name="id_type" required>
+                                    <option value="">Select ID Type</option>
+                                    <option value="passport" {{ 'selected' if kyc.id_type == 'passport' else '' }}>Passport</option>
+                                    <option value="drivers_license" {{ 'selected' if kyc.id_type == 'drivers_license' else '' }}>Driver's License</option>
+                                    <option value="national_id" {{ 'selected' if kyc.id_type == 'national_id' else '' }}>National ID</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="id_number" class="form-label">ID Number</label>
+                                <input type="text" class="form-control" id="id_number" name="id_number" 
+                                       value="{{ kyc.id_number or '' }}" required>
+                            </div>
+                        </div>
+                        
+                        <h5 class="mb-3 mt-4">Investor Status</h5>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="accredited_investor" name="accredited_investor"
+                                   {{ 'checked' if kyc.accredited_investor else '' }}>
+                            <label class="form-check-label" for="accredited_investor">
+                                I am an accredited investor (net worth > $1M or annual income > $200K)
+                            </label>
+                        </div>
+                        
+                        <h5 class="mb-3 mt-4">Acknowledgements</h5>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="risk_acknowledgement" name="risk_acknowledgement"
+                                   {{ 'checked' if kyc.risk_acknowledgement else '' }} required>
+                            <label class="form-check-label" for="risk_acknowledgement">
+                                I understand that real estate investments carry risk and I may lose part or all of my investment
+                            </label>
+                        </div>
+                        
+                        <div class="form-check mb-4">
+                            <input class="form-check-input" type="checkbox" id="terms_accepted" name="terms_accepted"
+                                   {{ 'checked' if kyc.terms_accepted else '' }} required>
+                            <label class="form-check-label" for="terms_accepted">
+                                I agree to the <a href="#" target="_blank">Terms of Service</a> and <a href="#" target="_blank">Privacy Policy</a>
+                            </label>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">Submit KYC Application</button>
+                        </div>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

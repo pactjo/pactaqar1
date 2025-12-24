@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Wallet - PACT{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h1 class="fw-bold mb-4">My Wallet</h1>
+    
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <p class="mb-1 opacity-75">Available Balance</p>
+                    <h2 class="mb-0">${{ "{:,.2f}".format(wallet.balance or 0) }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <p class="mb-1 opacity-75">Total Invested</p>
+                    <h2 class="mb-0">${{ "{:,.2f}".format(wallet.total_invested or 0) }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <p class="mb-1 opacity-75">Total Returns</p>
+                    <h2 class="mb-0">${{ "{:,.2f}".format(wallet.total_returns or 0) }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Transaction History</h5>
+        </div>
+        <div class="card-body p-0">
+            {% if transactions %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Description</th>
+                            <th class="text-end">Amount</th>
+                            <th class="text-end">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in transactions %}
+                        <tr>
+                            <td>{{ transaction.created_at.strftime('%b %d, %Y %H:%M') }}</td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if transaction.amount > 0 else 'danger' }}">
+                                    {{ transaction.transaction_type.title() }}
+                                </span>
+                            </td>
+                            <td>{{ transaction.description or '-' }}</td>
+                            <td class="text-end {{ 'text-success' if transaction.amount > 0 else 'text-danger' }}">
+                                {{ '+' if transaction.amount > 0 else '' }}${{ "{:,.2f}".format(transaction.amount) }}
+                            </td>
+                            <td class="text-end">${{ "{:,.2f}".format(transaction.balance_after or 0) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-clock-history display-1 text-muted mb-3"></i>
+                <h5>No Transactions Yet</h5>
+                <p class="text-muted">Your transaction history will appear here once you start receiving distributions.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

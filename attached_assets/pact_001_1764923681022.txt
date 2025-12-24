@@ -1,0 +1,1504 @@
+You are the AI developer responsible for building the full-stack PACT investment platform. 
+Your job is to create all required pages, backend logic, database models, workflows, contract automations, integrations, investor flows, admin dashboards, and fix all bugs to make the system fully functional.
+
+Below is the COMPLETE business logic, workflow, requirements, and system architecture. 
+DO NOT delete or change a single word. 
+Use every requirement exactly as written to generate:  
+• Full database schema  
+• All backend endpoints  
+• All admin pages  
+• Investor-facing pages  
+• Automation flows  
+• Document automation  
+• E-signature integration  
+• Payment gateway workflow  
+• Accounting/ledger sync  
+• Dashboard updates  
+• Refund logic  
+• Property listing backend page  
+• SPV/shareholder logic  
+• KYC onboarding flow  
+• File template upload & autofill system  
+• All system logic exactly as it is described
+
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+START OF SPECIFICATION (USE EVERYTHING EXACTLY)  
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+
+[PASTE — EXACTLY — the full huge system description you wrote above, starting from
+“Below is a clear, non-technical, end-to-end workflow describing:” 
+and ending at the last line:
+“All transactions and data reflects and appears on the client’s portfolio & wallet windows for transparency, records and updates.”]
+
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+END OF SPECIFICATION  
+––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––––
+
+YOUR TASK:
+
+(1) Create a complete, production-ready relational database schema that includes:
+• Users  
+• KYC  
+• Listings  
+• SPVs  
+• Documents  
+• Contract templates  
+• Auto-fill rules  
+• Investments  
+• Tickets  
+• Payment transactions  
+• Refund logs  
+• Dashboard tables  
+• Ledger export tables  
+• Shareholder registry  
+• Distributions  
+• Wallet balances  
+
+(2) Generate all backend API routes for:
+• Admin listing creation  
+• Contract template upload  
+• Template → e-sign provider conversion  
+• Auto-fill mapping fields  
+• Investor contract generation  
+• E-signature callback  
+• Payment gateway redirect + webhook  
+• Ledger export  
+• Dashboard updates  
+• Refund workflows  
+• SPV conversion  
+• Share issuance  
+
+(3) Build all ADMIN PAGES:
+• Property listing builder  
+• Contract template uploader  
+• Fillable fields assigner  
+• Publish listing  
+• Investor table  
+• Payments table  
+• Document table  
+• Ledger sync logs  
+• SPV share issuance panel  
+
+(4) Build all INVESTOR PAGES:
+• Property listing page  
+• KYC onboarding page  
+• Contract review page  
+• E-sign page  
+• Payment page  
+• Investment confirmation page  
+• Dashboard  
+• Wallet  
+• Document downloads  
+
+(5) Build the AUTOMATION ENGINE for:
+• Contract auto-generation  
+• Payment trigger  
+• Payment confirmation → update dashboard  
+• Ledger sync  
+• Refund on failure  
+• Refund on cancellation  
+• Funding target reached → SPV share issuance  
+• Revenue → distribution engine  
+
+(6) Fix all bugs during generation and ensure:
+• All flows are connected  
+• All pages work end to end  
+• All webhooks update the correct tables  
+• All documents are generated with correct metadata  
+• Admin can upload templates and activate them  
+• Investor can complete entire flow with no breaks  
+
+(7) Build the simple property listing backend page exactly as described:
+• Text fields  
+• Image uploads  
+• File uploads  
+• Optional extra fields  
+• Modular content blocks  
+• Save & publish  
+• Ticket price field  
+• Funding target field  
+• Payment link field  
+• Documents requested list  
+
+(8) Implement the exact SPV functional model:
+• SPV per property  
+• Shareholder registry  
+• Share certificates  
+• Conversion from “ticket” → “securities”  
+• Sync with external accounting / ledger  
+
+(9) Implement the ENTIRE WORKFLOW described in the specification.
+
+(10) Build the platform EXACTLY as described.  
+Nothing can be skipped. Nothing can be summarized.  
+Build all pages + backend + database + workflows.
+
+import os
+from flask import Flask, request, jsonify, url_for
+from sqlalchemy import create_engine, Column, String, Integer, Numeric, Boolean, Date, Text, ForeignKey, DateTime, func
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker, relationship
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.exc import IntegrityError
+from datetime import datetime, date
+from dateutil.relativedelta import relativedelta
+from decimal import Decimal
+import uuid
+import json
+
+# For Flask-Admin
+from flask_admin import Admin
+from flask_admin.contrib.sqla import ModelView
+
+# Configuration
+# Set your PostgreSQL URI here, e.g., 'postgresql://username:password@localhost/pact_db'
+DATABASE_URI = os.environ.get('DATABASE_URL', 'postgresql://localhost/pact')
+engine = create_engine(DATABASE_URI)
+Session = sessionmaker(bind=engine)
+Base = declarative_base()
+
+# Models based on the specification
+class Account(Base):
+    __tablename__ = 'accounts'
+    id = Column(Integer, primary_key=True)
+    account_code = Column(String(10), unique=True, nullable=False)
+    account_name = Column(String(100), nullable=False)
+    account_type = Column(String(20), nullable=False)
+
+class JournalEntry(Base):
+    __tablename__ = 'journal_entries'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    date = Column(Date, nullable=False)
+    description = Column(Text)
+    source_event_id = Column(UUID(as_uuid=True), nullable=False)
+    posting_status = Column(String(20), nullable=False, default='COMMITTED')
+    created_at = Column(DateTime, default=func.current_timestamp())
+
+class JournalLine(Base):
+    __tablename__ = 'journal_lines'
+    id = Column(Integer, primary_key=True)
+    journal_entry_id = Column(UUID(as_uuid=True), ForeignKey('journal_entries.id', ondelete='CASCADE'))
+    account_code = Column(String(10), ForeignKey('accounts.account_code'))
+    amount = Column(Numeric(19, 4), nullable=False)
+    is_debit = Column(Boolean, nullable=False)
+    journal_entry = relationship("JournalEntry")
+    account = relationship("Account")
+
+class Event(Base):
+    __tablename__ = 'events'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    idempotency_key = Column(String(255), unique=True, nullable=False)
+    event_type = Column(String(50), nullable=False)
+    data = Column(Text)  # Stored as JSON string
+    occurred_at = Column(DateTime, nullable=False)
+    processed_at = Column(DateTime)
+
+class FeesConfig(Base):
+    __tablename__ = 'fees_config'
+    fee_type = Column(String(50), primary_key=True)
+    rate = Column(Numeric(10, 4), nullable=False)
+    is_percentage = Column(Boolean, nullable=False, default=True)
+    effective_date = Column(Date, nullable=False)
+
+class Project(Base):
+    __tablename__ = 'projects'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    funding_target = Column(Numeric(19, 2), nullable=False)
+    status = Column(String(50), nullable=False)
+    # Additional fields for metrics (e.g., ROI)
+    initial_investment = Column(Numeric(19, 2))  # If different from funding_target
+    start_date = Column(Date)  # For partial accruals
+    end_date = Column(Date)  # For partial accruals
+
+# Create all tables
+Base.metadata.create_all(engine)
+
+app = Flask(__name__)
+
+# Setup Flask-Admin for admin operation pages
+admin = Admin(app, name='PACT Admin Backend', template_mode='bootstrap3')
+admin.add_view(ModelView(Account, Session))
+admin.add_view(ModelView(JournalEntry, Session))
+admin.add_view(ModelView(JournalLine, Session))
+admin.add_view(ModelView(Event, Session))
+admin.add_view(ModelView(FeesConfig, Session))
+admin.add_view(ModelView(Project, Session))
+
+# API Endpoint for Rent Receipt (Event B1 and B2)
+@app.route('/api/rent_receipt', methods=['POST'])
+def handle_rent_receipt():
+    data = request.get_json()
+    project_id = data.get('project_id')
+    gross_rent = Decimal(data.get('gross_rent'))
+    idempotency_key = request.headers.get('Idempotency-Key')
+
+    if not idempotency_key:
+        return jsonify({'error': 'Missing Idempotency-Key header'}), 400
+
+    session = Session()
+    try:
+        event = session.query(Event).filter_by(idempotency_key=idempotency_key).first()
+        if event and event.processed_at:
+            return jsonify(json.loads(event.data).get('response', {}))
+
+        if not event:
+            event = Event(
+                idempotency_key=idempotency_key,
+                event_type='rent_received',
+                data=json.dumps(data),
+                occurred_at=datetime.utcnow()
+            )
+            session.add(event)
+            session.flush()  # To get ID
+
+        r_fee = Decimal('0.10')
+        fee = gross_rent * r_fee
+        investor_share = gross_rent * (Decimal('1') - r_fee)
+
+        # Journal Entry B1
+        je_receipt_id = uuid.uuid4()
+        je_receipt = JournalEntry(
+            id=je_receipt_id,
+            date=date.today(),
+            description="Rent receipt and PACT fee recognition",
+            source_event_id=event.id
+        )
+        session.add(je_receipt)
+        session.add(JournalLine(journal_entry_id=je_receipt_id, account_code='1100', amount=gross_rent, is_debit=True))
+        session.add(JournalLine(journal_entry_id=je_receipt_id, account_code='2100', amount=investor_share, is_debit=False))
+        session.add(JournalLine(journal_entry_id=je_receipt_id, account_code='4200', amount=fee, is_debit=False))
+
+        # Journal Entry B2 (assuming immediate disbursement)
+        je_disb_id = uuid.uuid4()
+        je_disb = JournalEntry(
+            id=je_disb_id,
+            date=date.today(),
+            description="Rent distribution to investor",
+            source_event_id=event.id
+        )
+        session.add(je_disb)
+        session.add(JournalLine(journal_entry_id=je_disb_id, account_code='2100', amount=investor_share, is_debit=True))
+        session.add(JournalLine(journal_entry_id=je_disb_id, account_code='1100', amount=investor_share, is_debit=False))
+
+        event.processed_at = datetime.utcnow()
+        event_data = json.loads(event.data)
+        event_data['response'] = {'status': 'success'}
+        event.data = json.dumps(event_data)
+        session.commit()
+        return jsonify({'status': 'success'})
+    except IntegrityError:
+        session.rollback()
+        return jsonify({'error': 'Duplicate request detected'}), 409
+    except Exception as e:
+        session.rollback()
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.close()
+
+# API Endpoint for Sales Settlement (Event C1 and C2)
+@app.route('/api/sales_settlement', methods=['POST'])
+def handle_sales_settlement():
+    data = request.get_json()
+    project_id = data.get('project_id')
+    sale_proceeds = Decimal(data.get('sale_proceeds'))
+    idempotency_key = request.headers.get('Idempotency-Key')
+
+    if not idempotency_key:
+        return jsonify({'error': 'Missing Idempotency-Key header'}), 400
+
+    session = Session()
+    try:
+        event = session.query(Event).filter_by(idempotency_key=idempotency_key).first()
+        if event and event.processed_at:
+            return jsonify(json.loads(event.data).get('response', {}))
+
+        if not event:
+            event = Event(
+                idempotency_key=idempotency_key,
+                event_type='sales_settlement',
+                data=json.dumps(data),
+                occurred_at=datetime.utcnow()
+            )
+            session.add(event)
+            session.flush()
+
+        # Get commission rate from config
+        config = session.query(FeesConfig).filter_by(fee_type='sales_commission').first()
+        if not config:
+            raise ValueError('Sales commission config not found')
+        c = Decimal(config.rate)
+        commission = sale_proceeds * c
+        net_proceeds = sale_proceeds - commission
+
+        # Journal Entry C1
+        je_settlement_id = uuid.uuid4()
+        je_settlement = JournalEntry(
+            id=je_settlement_id,
+            date=date.today(),
+            description="Stock sale settlement and commission recognition",
+            source_event_id=event.id
+        )
+        session.add(je_settlement)
+        session.add(JournalLine(journal_entry_id=je_settlement_id, account_code='1100', amount=sale_proceeds, is_debit=True))
+        session.add(JournalLine(journal_entry_id=je_settlement_id, account_code='2150', amount=net_proceeds, is_debit=False))
+        session.add(JournalLine(journal_entry_id=je_settlement_id, account_code='4300', amount=commission, is_debit=False))
+
+        # Journal Entry C2 (assuming immediate payment)
+        je_payment_id = uuid.uuid4()
+        je_payment = JournalEntry(
+            id=je_payment_id,
+            date=date.today(),
+            description="Developer proceeds payment",
+            source_event_id=event.id
+        )
+        session.add(je_payment)
+        session.add(JournalLine(journal_entry_id=je_payment_id, account_code='2150', amount=net_proceeds, is_debit=True))
+        session.add(JournalLine(journal_entry_id=je_payment_id, account_code='1100', amount=net_proceeds, is_debit=False))
+
+        event.processed_at = datetime.utcnow()
+        event_data = json.loads(event.data)
+        event_data['response'] = {'status': 'success'}
+        event.data = json.dumps(event_data)
+        session.commit()
+        return jsonify({'status': 'success'})
+    except IntegrityError:
+        session.rollback()
+        return jsonify({'error': 'Duplicate request detected'}), 409
+    except Exception as e:
+        session.rollback()
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.close()
+
+# API Endpoint for Admin Fee Collection (Event A2)
+@app.route('/api/admin_fee_collection', methods=['POST'])
+def handle_admin_fee_collection():
+    data = request.get_json()
+    party = data.get('party')  # 'developer' or 'investor'
+    fee_collected = Decimal(data.get('fee_collected'))
+    idempotency_key = request.headers.get('Idempotency-Key')
+
+    if not idempotency_key:
+        return jsonify({'error': 'Missing Idempotency-Key header'}), 400
+
+    if party not in ['developer', 'investor']:
+        return jsonify({'error': 'Invalid party'}), 400
+
+    account_receivable = '1110' if party == 'developer' else '1120'
+
+    session = Session()
+    try:
+        event = session.query(Event).filter_by(idempotency_key=idempotency_key).first()
+        if event and event.processed_at:
+            return jsonify(json.loads(event.data).get('response', {}))
+
+        if not event:
+            event = Event(
+                idempotency_key=idempotency_key,
+                event_type='admin_fee_collection',
+                data=json.dumps(data),
+                occurred_at=datetime.utcnow()
+            )
+            session.add(event)
+            session.flush()
+
+        # Journal Entry A2
+        je_id = uuid.uuid4()
+        je = JournalEntry(
+            id=je_id,
+            date=date.today(),
+            description=f"Admin Fee Cash Collection - {party.capitalize()}",
+            source_event_id=event.id
+        )
+        session.add(je)
+        session.add(JournalLine(journal_entry_id=je_id, account_code='1100', amount=fee_collected, is_debit=True))
+        session.add(JournalLine(journal_entry_id=je_id, account_code=account_receivable, amount=fee_collected, is_debit=False))
+
+        event.processed_at = datetime.utcnow()
+        event_data = json.loads(event.data)
+        event_data['response'] = {'status': 'success'}
+        event.data = json.dumps(event_data)
+        session.commit()
+        return jsonify({'status': 'success'})
+    except IntegrityError:
+        session.rollback()
+        return jsonify({'error': 'Duplicate request detected'}), 409
+    except Exception as e:
+        session.rollback()
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.close()
+
+# Function for Monthly Admin Fee Accrual (Event A1) - Can be called via cron or manually
+def accrue_admin_fees(period_date=None, is_partial=False, d_start=None):
+    if period_date is None:
+        period_date = date.today()
+    first_day = period_date.replace(day=1)
+    next_month = first_day + relativedelta(months=1)
+    last_day = next_month - relativedelta(days=1)
+    d_month = (last_day - first_day).days + 1
+    if is_partial and d_start:
+        d_accrual = d_month - d_start + 1
+    else:
+        d_accrual = d_month
+    d_year = Decimal('365.25')
+    r_dev_inv = Decimal('0.015')
+
+    session = Session()
+    try:
+        active_projects = session.query(Project).filter_by(status='active').all()
+        for project in active_projects:
+            ft = Decimal(project.funding_target)
+            der_dev_inv = (ft * r_dev_inv) / d_year
+            accrual_amount = der_dev_inv * Decimal(d_accrual)
+
+            # Check for existing accrual to avoid duplicates (internal idempotency)
+            existing = session.query(JournalEntry).filter(
+                JournalEntry.description.like('%Admin Fee Monthly Accrual%'),
+                JournalEntry.date == first_day
+            ).count()
+            if existing > 0:
+                continue
+
+            je_id = uuid.uuid4()
+            source_event_id = uuid.uuid4()
+            je = JournalEntry(
+                id=je_id,
+                date=period_date,
+                description='Admin Fee Monthly Accrual',
+                source_event_id=source_event_id
+            )
+            session.add(je)
+
+            # Developer
+            session.add(JournalLine(journal_entry_id=je_id, account_code='1110', amount=accrual_amount, is_debit=True))
+            session.add(JournalLine(journal_entry_id=je_id, account_code='4100', amount=accrual_amount, is_debit=False))
+
+            # Investor
+            session.add(JournalLine(journal_entry_id=je_id, account_code='1120', amount=accrual_amount, is_debit=True))
+            session.add(JournalLine(journal_entry_id=je_id, account_code='4110', amount=accrual_amount, is_debit=False))
+
+        session.commit()
+    finally:
+        session.close()
+
+# Admin Route to Trigger Accrual
+@app.route('/admin/accrue_admin_fees', methods=['POST'])
+def admin_accrue_admin_fees():
+    data = request.get_json()
+    period_date = data.get('period_date')  # Optional: YYYY-MM-DD
+    is_partial = data.get('is_partial', False)
+    d_start = data.get('d_start')  # For partial
+    if period_date:
+        period_date = datetime.strptime(period_date, '%Y-%m-%d').date()
+    accrue_admin_fees(period_date=period_date, is_partial=is_partial, d_start=d_start)
+    return jsonify({'status': 'Accrual processed'})
+
+# API for Derived Metrics
+@app.route('/api/metrics', methods=['GET'])
+def get_metrics():
+    session = Session()
+    try:
+        # TGR: Sum of all revenue credits
+        tgr = session.query(func.sum(JournalLine.amount)).filter(
+            JournalLine.account_code.in_(['4100', '4110', '4200', '4300']),
+            JournalLine.is_debit == False
+        ).scalar() or Decimal('0')
+
+        # NPM: Requires expenses, assume a placeholder (expenses not defined in spec)
+        # For demo, assume total_expenses = 0 or query if Expense accounts added
+        total_expenses = Decimal('0')  # Add logic if Expense accounts exist
+        npm = ((tgr - total_expenses) / tgr * 100) if tgr > 0 else 0
+
+        # ROI per project (simplified, assumes one project or aggregate)
+        # For full, query distributions from journal lines (debits to 2100/2150 clearances)
+        projects = session.query(Project).all()
+        rois = {}
+        for project in projects:
+            # Placeholder calculations
+            total_rentals = session.query(func.sum(JournalLine.amount)).filter(
+                JournalLine.account_code == '2100',
+                JournalLine.is_debit == True  # Disbursements
+            ).scalar() or Decimal('0')
+            investor_sale_share = session.query(func.sum(JournalLine.amount)).filter(
+                JournalLine.account_code == '2150',
+                JournalLine.is_debit == True
+            ).scalar() or Decimal('0')
+            initial = Decimal(project.initial_investment or project.funding_target)
+            total_admin_inv = session.query(func.sum(JournalLine.amount)).filter(
+                JournalLine.account_code == '4110',
+                JournalLine.is_debit == False
+            ).scalar() or Decimal('0')
+            roi = ((total_rentals + investor_sale_share) - (initial + total_admin_inv)) / (initial + total_admin_inv) * 100 if initial > 0 else 0
+            rois[str(project.id)] = float(roi)
+
+        return jsonify({
+            'tgr': float(tgr),
+            'npm': float(npm),
+            'rois': rois
+        })
+    finally:
+        session.close()
+
+# Initialization Function to Populate Chart of Accounts and Config
+def init_data():
+    session = Session()
+    try:
+        # Chart of Accounts
+        coa = [
+            {'code': '1100', 'name': 'Cash/Bank – Operating', 'type': 'Asset'},
+            {'code': '1110', 'name': 'Admin Fee Receivable – Developer', 'type': 'Asset'},
+            {'code': '1120', 'name': 'Admin Fee Receivable – Investor', 'type': 'Asset'},
+            {'code': '2100', 'name': 'Rental Distribution Payable', 'type': 'Liability'},
+            {'code': '2150', 'name': 'Sales Distribution Payable', 'type': 'Liability'},
+            {'code': '4100', 'name': 'Admin Fee Revenue – Developer', 'type': 'Revenue'},
+            {'code': '4110', 'name': 'Admin Fee Revenue – Investor', 'type': 'Revenue'},
+            {'code': '4200', 'name': 'Rental Fee Revenue', 'type': 'Revenue'},
+            {'code': '4300', 'name': 'Sales Commission Revenue', 'type': 'Revenue'},
+        ]
+        for acc in coa:
+            if not session.query(Account).filter_by(account_code=acc['code']).first():
+                session.add(Account(**acc))
+
+        # Sample Fees Config
+        if not session.query(FeesConfig).filter_by(fee_type='sales_commission').first():
+            session.add(FeesConfig(fee_type='sales_commission', rate=Decimal('0.05'), effective_date=date.today()))
+
+        session.commit()
+    finally:
+        session.close()
+
+if __name__ == '__main__':
+    init_data()
+    app.run(debug=True, host='0.0.0.0', port=5000)      import os
+from flask import Flask, request, jsonify, url_for
+from sqlalchemy import create_engine, Column, String, Integer, Numeric, Boolean, Date, Text, ForeignKey, DateTime, func
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker, relationship
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.exc import IntegrityError
+from datetime import datetime, date
+from dateutil.relativedelta import relativedelta
+from decimal import Decimal
+import uuid
+import json
+
+# For Flask-Admin
+from flask_admin import Admin
+from flask_admin.contrib.sqla import ModelView
+
+# Configuration
+# Set your PostgreSQL URI here, e.g., 'postgresql://username:password@localhost/pact_db'
+DATABASE_URI = os.environ.get('DATABASE_URL', 'postgresql://localhost/pact')
+engine = create_engine(DATABASE_URI)
+Session = sessionmaker(bind=engine)
+Base = declarative_base()
+
+# Extended Models based on the full specification
+class Account(Base):
+    __tablename__ = 'accounts'
+    id = Column(Integer, primary_key=True)
+    account_code = Column(String(10), unique=True, nullable=False)
+    account_name = Column(String(100), nullable=False)
+    account_type = Column(String(20), nullable=False)
+
+class JournalEntry(Base):
+    __tablename__ = 'journal_entries'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    date = Column(Date, nullable=False)
+    description = Column(Text)
+    source_event_id = Column(UUID(as_uuid=True), nullable=False)
+    posting_status = Column(String(20), nullable=False, default='COMMITTED')
+    created_at = Column(DateTime, default=func.current_timestamp())
+
+class JournalLine(Base):
+    __tablename__ = 'journal_lines'
+    id = Column(Integer, primary_key=True)
+    journal_entry_id = Column(UUID(as_uuid=True), ForeignKey('journal_entries.id', ondelete='CASCADE'))
+    account_code = Column(String(10), ForeignKey('accounts.account_code'))
+    amount = Column(Numeric(19, 4), nullable=False)
+    is_debit = Column(Boolean, nullable=False)
+    journal_entry = relationship("JournalEntry")
+    account = relationship("Account")
+
+class Event(Base):
+    __tablename__ = 'events'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    idempotency_key = Column(String(255), unique=True, nullable=False)
+    event_type = Column(String(50), nullable=False)
+    data = Column(Text)  # Stored as JSON string
+    occurred_at = Column(DateTime, nullable=False)
+    processed_at = Column(DateTime)
+
+class FeesConfig(Base):
+    __tablename__ = 'fees_config'
+    fee_type = Column(String(50), primary_key=True)
+    rate = Column(Numeric(10, 4), nullable=False)
+    is_percentage = Column(Boolean, nullable=False, default=True)
+    effective_date = Column(Date, nullable=False)
+
+class Project(Base):
+    __tablename__ = 'projects'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    funding_target = Column(Numeric(19, 2), nullable=False)
+    status = Column(String(50), nullable=False)
+    initial_investment = Column(Numeric(19, 2))
+    start_date = Column(Date)
+    end_date = Column(Date)
+    ticket_price = Column(Numeric(19, 2), nullable=False)  # New: Ticket price
+    shares_per_ticket = Column(Integer, nullable=False)  # New: Shares per ticket
+    total_raised = Column(Numeric(19, 2), default=0)  # Track raised amount
+
+class SPV(Base):
+    __tablename__ = 'spvs'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey('projects.id'))
+    name = Column(String(100), nullable=False)
+    shareholder_registry = Column(Text)  # JSON of shareholders and shares
+    project = relationship("Project")
+
+class InvestmentIntent(Base):
+    __tablename__ = 'investment_intents'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    investor_id = Column(UUID(as_uuid=True))  # Assume Investor model exists
+    project_id = Column(UUID(as_uuid=True), ForeignKey('projects.id'))
+    tickets = Column(Integer, nullable=False)
+    amount = Column(Numeric(19, 2), nullable=False)
+    status = Column(String(20), default='pending')
+    project = relationship("Project")
+
+class EscrowTransaction(Base):
+    __tablename__ = 'escrow_transactions'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    investment_id = Column(UUID(as_uuid=True), ForeignKey('investment_intents.id'))
+    amount = Column(Numeric(19, 2), nullable=False)
+    status = Column(String(20), default='received')
+    transaction_date = Column(DateTime, default=func.current_timestamp())
+    investment = relationship("InvestmentIntent")
+
+class Distribution(Base):
+    __tablename__ = 'distributions'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey('projects.id'))
+    gross_amount = Column(Numeric(19, 2), nullable=False)
+    distributable_amount = Column(Numeric(19, 2), nullable=False)
+    status = Column(String(20), default='pending')
+    distribution_date = Column(Date)
+    project = relationship("Project")
+
+# Create all tables
+Base.metadata.create_all(engine)
+
+app = Flask(__name__)
+
+# Setup Flask-Admin for admin operation pages
+admin = Admin(app, name='PACT Admin Backend', template_mode='bootstrap3')
+admin.add_view(ModelView(Account, Session))
+admin.add_view(ModelView(JournalEntry, Session))
+admin.add_view(ModelView(JournalLine, Session))
+admin.add_view(ModelView(Event, Session))
+admin.add_view(ModelView(FeesConfig, Session))
+admin.add_view(ModelView(Project, Session))
+admin.add_view(ModelView(SPV, Session))
+admin.add_view(ModelView(InvestmentIntent, Session))
+admin.add_view(ModelView(EscrowTransaction, Session))
+admin.add_view(ModelView(Distribution, Session))
+
+# Helper function to create journal entry
+def create_journal_entry(session, date, description, source_event_id, lines):
+    je_id = uuid.uuid4()
+    je = JournalEntry(
+        id=je_id,
+        date=date,
+        description=description,
+        source_event_id=source_event_id
+    )
+    session.add(je)
+    for line in lines:
+        session.add(JournalLine(
+            journal_entry_id=je_id,
+            account_code=line['account_code'],
+            amount=Decimal(line['amount']),
+            is_debit=line['is_debit']
+        ))
+    return je_id
+
+# API Endpoint for Payment Webhook (Investor Payment as Tickets)
+@app.route('/api/webhooks/payment', methods=['POST'])
+def handle_payment_webhook():
+    data = request.get_json()
+    idempotency_key = request.headers.get('Idempotency-Key')
+    intent_id = data.get('intent_id')
+    amount_paid = Decimal(data.get('amount_paid'))
+    status = data.get('status')
+
+    if not idempotency_key:
+        return jsonify({'error': 'Missing Idempotency-Key header'}), 400
+
+    session = Session()
+    try:
+        event = session.query(Event).filter_by(idempotency_key=idempotency_key).first()
+        if event and event.processed_at:
+            return jsonify(json.loads(event.data).get('response', {}))
+
+        if not event:
+            event = Event(
+                idempotency_key=idempotency_key,
+                event_type='payment_received',
+                data=json.dumps(data),
+                occurred_at=datetime.utcnow()
+            )
+            session.add(event)
+            session.flush()
+
+        if status != 'success':
+            raise ValueError('Payment not successful')
+
+        intent = session.query(InvestmentIntent).get(intent_id)
+        if not intent:
+            raise ValueError('Investment intent not found')
+
+        intent.status = 'paid'
+        intent.amount = amount_paid
+        project = intent.project
+        project.total_raised += amount_paid
+
+        # Create Escrow Transaction
+        escrow_tx = EscrowTransaction(
+            investment_id=intent.id,
+            amount=amount_paid,
+            status='received'
+        )
+        session.add(escrow_tx)
+
+        # Journal Entry: Payment Received
+        lines = [
+            {'account_code': '1100', 'amount': amount_paid, 'is_debit': True},  # Escrow Bank
+            {'account_code': '2100', 'amount': amount_paid, 'is_debit': False}  # Investor Pending
+        ]
+        create_journal_entry(session, date.today(), 'Payment Received for Tickets', event.id, lines)
+
+        event.processed_at = datetime.utcnow()
+        event_data = json.loads(event.data)
+        event_data['response'] = {'status': 'success'}
+        event.data = json.dumps(event_data)
+        session.commit()
+        return jsonify({'status': 'success'})
+    except IntegrityError:
+        session.rollback()
+        return jsonify({'error': 'Duplicate request detected'}), 409
+    except Exception as e:
+        session.rollback()
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.close()
+
+# API Endpoint for Funding Close (Collective Processing)
+@app.route('/api/funding_close', methods=['POST'])
+def handle_funding_close():
+    data = request.get_json()
+    project_id = data.get('project_id')
+    idempotency_key = request.headers.get('Idempotency-Key')
+
+    if not idempotency_key:
+        return jsonify({'error': 'Missing Idempotency-Key header'}), 400
+
+    session = Session()
+    try:
+        event = session.query(Event).filter_by(idempotency_key=idempotency_key).first()
+        if event and event.processed_at:
+            return jsonify(json.loads(event.data).get('response', {}))
+
+        if not event:
+            event = Event(
+                idempotency_key=idempotency_key,
+                event_type='funding_closed',
+                data=json.dumps(data),
+                occurred_at=datetime.utcnow()
+            )
+            session.add(event)
+            session.flush()
+
+        project = session.query(Project).get(project_id)
+        if not project:
+            raise ValueError('Project not found')
+
+        if project.total_raised < project.funding_target:
+            # Trigger Refunds (Collective)
+            intents = session.query(InvestmentIntent).filter_by(project_id=project_id, status='paid').all()
+            for intent in intents:
+                # Refund Journal
+                lines = [
+                    {'account_code': '2100', 'amount': intent.amount, 'is_debit': True},  # Investor Pending
+                    {'account_code': '1100', 'amount': intent.amount, 'is_debit': False}  # Escrow Bank
+                ]
+                create_journal_entry(session, date.today(), 'Refund for Failed Funding', event.id, lines)
+                intent.status = 'refunded'
+                escrow = session.query(EscrowTransaction).filter_by(investment_id=intent.id).first()
+                if escrow:
+                    escrow.status = 'refunded'
+            project.status = 'failed'
+        else:
+            # Conversion to Securities (Outbound Securities)
+            config = session.query(FeesConfig).filter_by(fee_type='platform_fee').first()
+            fee_pct = Decimal(config.rate) if config else Decimal('0.025')
+            total_raised = project.total_raised
+            platform_fee = total_raised * fee_pct
+            net_to_spv = total_raised - platform_fee
+
+            # Journal: Move to SPV Bank
+            lines_move = [
+                {'account_code': '1000', 'amount': net_to_spv, 'is_debit': True},  # SPV Bank
+                {'account_code': '1100', 'amount': net_to_spv, 'is_debit': False}  # Escrow Bank
+            ]
+            create_journal_entry(session, date.today(), 'Funds Released to SPV', event.id, lines_move)
+
+            # Journal: Convert to Share Capital and Fee
+            lines_convert = [
+                {'account_code': '2100', 'amount': total_raised, 'is_debit': True},  # Investor Pending
+                {'account_code': '3100', 'amount': net_to_spv, 'is_debit': False},  # Share Capital
+                {'account_code': '4000', 'amount': platform_fee, 'is_debit': False}  # Platform Fee Revenue
+            ]
+            create_journal_entry(session, date.today(), 'Conversion to Securities', event.id, lines_convert)
+
+            # Update Shareholder Registry (Securities Account Management)
+            spv = session.query(SPV).filter_by(project_id=project_id).first()
+            if not spv:
+                spv = SPV(project_id=project_id, name=f'SPV-{project_id}', shareholder_registry='{}')
+                session.add(spv)
+
+            registry = json.loads(spv.shareholder_registry or '{}')
+            intents = session.query(InvestmentIntent).filter_by(project_id=project_id, status='paid').all()
+            for intent in intents:
+                shares = intent.tickets * project.shares_per_ticket
+                registry[str(intent.investor_id)] = int(registry.get(str(intent.investor_id), 0)) + shares
+                intent.status = 'converted'
+            spv.shareholder_registry = json.dumps(registry)
+            project.status = 'funded'
+
+        event.processed_at = datetime.utcnow()
+        event_data = json.loads(event.data)
+        event_data['response'] = {'status': 'success'}
+        event.data = json.dumps(event_data)
+        session.commit()
+        return jsonify({'status': 'success'})
+    except IntegrityError:
+        session.rollback()
+        return jsonify({'error': 'Duplicate request detected'}), 409
+    except Exception as e:
+        session.rollback()
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.close()
+
+# API Endpoint for Distributions (Pro-rata Payouts)
+@app.route('/api/distributions', methods=['POST'])
+def handle_distribution():
+    data = request.get_json()
+    project_id = data.get('project_id')
+    gross_amount = Decimal(data.get('gross_amount'))
+    idempotency_key = request.headers.get('Idempotency-Key')
+
+    if not idempotency_key:
+        return jupytext({'error': 'Missing Idempotency-Key header'}), 400
+
+    session = Session()
+    try:
+        event = session.query(Event).filter_by(idempotency_key=idempotency_key).first()
+        if event and event.processed_at:
+            return jsonify(json.loads(event.data).get('response', {}))
+
+        if not event:
+            event = Event(
+                idempotency_key=idempotency_key,
+                event_type='distribution',
+                data=json.dumps(data),
+                occurred_at=datetime.utcnow()
+            )
+            session.add(event)
+            session.flush()
+
+        project = session.query(Project).get(project_id)
+        if not project or project.status != 'funded':
+            raise ValueError('Project not funded')
+
+        spv = session.query(SPV).filter_by(project_id=project_id).first()
+        if not spv:
+            raise ValueError('SPV not found')
+
+        registry = json.loads(spv.shareholder_registry)
+        total_shares = sum(registry.values())
+        if total_shares == 0:
+            raise ValueError('No shares issued')
+
+        # Fees and Taxes (placeholder rates)
+        fee_config = session.query(FeesConfig).filter_by(fee_type='rental_fee').first()
+        fee_pct = Decimal(fee_config.rate) if fee_config else Decimal('0.01')
+        tax_rate = Decimal('0.10')  # Example withholding tax
+
+        platform_fee = gross_amount * fee_pct
+        gross_distributable = gross_amount - platform_fee
+        tax_amount = gross_distributable * tax_rate
+        net_distributable = gross_distributable - tax_amount
+
+        # Journal: Receive Rent
+        lines_receive = [
+            {'account_code': '1000', 'amount': gross_amount, 'is_debit': True},  # SPV Bank
+            {'account_code': '6000', 'amount': gross_amount, 'is_debit': False}  # Rental Income
+        ]
+        create_journal_entry(session, date.today(), 'Rental Income Received', event.id, lines_receive)
+
+        # Journal: Deduct Fee and Tax, Create Payout Liability
+        lines_deduct = [
+            {'account_code': '4000', 'amount': platform_fee, 'is_debit': False},  # Platform Fee Revenue (credit)
+            {'account_code': '2200', 'amount': tax_amount, 'is_debit': False},  # Tax Withholding Payable (credit)
+            {'account_code': '2150', 'amount': net_distributable, 'is_debit': False},  # Distribution Payable (credit)
+            {'account_code': '1000', 'amount': platform_fee + tax_amount + net_distributable, 'is_debit': True}  # SPV Bank (debit for outflows)
+        ]
+        create_journal_entry(session, date.today(), 'Distribution Deductions', event.id, lines_deduct)
+
+        # Record Distribution (pro-rata per investor in registry)
+        dist = Distribution(
+            project_id=project_id,
+            gross_amount=gross_amount,
+            distributable_amount=net_distributable,
+            status='processed',
+            distribution_date=date.today()
+        )
+        session.add(dist)
+
+        # Assuming payouts are triggered externally, update registry or logs as needed
+
+        event.processed_at = datetime.utcnow()
+        event_data = json.loads(event.data)
+        event_data['response'] = {'status': 'success'}
+        event.data = json.dumps(event_data)
+        session.commit()
+        return jsonify({'status': 'success'})
+    except IntegrityError:
+        session.rollback()
+        return jsonify({'error': 'Duplicate request detected'}), 409
+    except Exception as e:
+        session.rollback()
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.close()
+
+# Admin Route to Trigger Monthly Admin Fee Accrual
+@app.route('/admin/accrue_admin_fees', methods=['POST'])
+def admin_accrue_admin_fees():
+    data = request.get_json()
+    period_date = data.get('period_date')  # Optional: YYYY-MM-DD
+    is_partial = data.get('is_partial', False)
+    d_start = data.get('d_start')  # For partial
+    if period_date:
+        period_date = datetime.strptime(period_date, '%Y-%m-%d').date()
+    else:
+        period_date = date.today()
+    
+    first_day = period_date.replace(day=1)
+    next_month = first_day + relativedelta(months=1)
+    last_day = next_month - relativedelta(days=1)
+    d_month = (last_day - first_day).days + 1
+    if is_partial and d_start:
+        d_accrual = d_month - d_start + 1
+    else:
+        d_accrual = d_month
+    d_year = Decimal('365.25')
+    r_dev_inv = Decimal('0.015')
+
+    session = Session()
+    try:
+        active_projects = session.query(Project).filter_by(status='active').all()
+        for project in active_projects:
+            ft = Decimal(project.funding_target)
+            der_dev_inv = (ft * r_dev_inv) / d_year
+            accrual_amount = der_dev_inv * Decimal(d_accrual)
+
+            existing = session.query(JournalEntry).filter(
+                JournalEntry.description.like('%Admin Fee Monthly Accrual%'),
+                JournalEntry.date == first_day
+            ).count()
+            if existing > 0:
+                continue
+
+            je_id = uuid.uuid4()
+            source_event_id = uuid.uuid4()
+            lines = [
+                {'account_code': '1110', 'amount': accrual_amount, 'is_debit': True},  # Developer Receivable
+                {'account_code': '4100', 'amount': accrual_amount, 'is_debit': False},  # Developer Revenue
+                {'account_code': '1120', 'amount': accrual_amount, 'is_debit': True},  # Investor Receivable
+                {'account_code': '4110', 'amount': accrual_amount, 'is_debit': False}  # Investor Revenue
+            ]
+            create_journal_entry(session, period_date, 'Admin Fee Monthly Accrual', source_event_id, lines)
+
+        session.commit()
+        return jsonify({'status': 'Accrual processed'})
+    finally:
+        session.close()
+
+# API for Metrics (Extended with Fund Pool, Securities)
+@app.route('/api/metrics', methods=['GET'])
+def get_metrics():
+    session = Session()
+    try:
+        tgr = session.query(func.sum(JournalLine.amount)).filter(
+            JournalLine.account_code.in_(['4100', '4110', '4200', '4300', '4000']),
+            JournalLine.is_debit == False
+        ).scalar() or Decimal('0')
+
+        total_expenses = Decimal('0')
+        npm = ((tgr - total_expenses) / tgr * 100) if tgr > 0 else 0
+
+        projects = session.query(Project).all()
+        rois = {}
+        fund_pools = {}  # Escrow balances per project
+        for project in projects:
+            total_rentals = session.query(func.sum(JournalLine.amount)).filter(
+                JournalLine.account_code == '2100',
+                JournalLine.is_debit == True
+            ).scalar() or Decimal('0')
+            investor_sale_share = session.query(func.sum(JournalLine.amount)).filter(
+                JournalLine.account_code == '2150',
+                JournalLine.is_debit == True
+            ).scalar() or Decimal('0')
+            initial = Decimal(project.initial_investment or project.funding_target)
+            total_admin_inv = session.query(func.sum(JournalLine.amount)).filter(
+                JournalLine.account_code == '4110',
+                JournalLine.is_debit == False
+            ).scalar() or Decimal('0')
+            roi = ((total_rentals + investor_sale_share) - (initial + total_admin_inv)) / (initial + total_admin_inv) * 100 if initial > 0 else 0
+            rois[str(project.id)] = float(roi)
+
+            # Fund Pool (Escrow Balance)
+            escrow_balance = session.query(func.sum(EscrowTransaction.amount)).filter(
+                EscrowTransaction.investment_id.in_(session.query(InvestmentIntent.id).filter_by(project_id=project.id)),
+                EscrowTransaction.status == 'received'
+            ).scalar() or Decimal('0')
+            fund_pools[str(project.id)] = float(escrow_balance)
+
+        return jsonify({
+            'tgr': float(tgr),
+            'npm': float(npm),
+            'rois': rois,
+            'fund_pools': fund_pools
+        })
+    finally:
+        session.close()
+
+# Initialization Function to Populate Chart of Accounts and Config
+def init_data():
+    session = Session()
+    try:
+        # Extended Chart of Accounts
+        coa = [
+            {'code': '1000', 'name': 'SPV Bank', 'type': 'Asset'},
+            {'code': '1100', 'name': 'Cash/Bank – Operating / Escrow', 'type': 'Asset'},
+            {'code': '1110', 'name': 'Admin Fee Receivable – Developer', 'type': 'Asset'},
+            {'code': '1120', 'name': 'Admin Fee Receivable – Investor', 'type': 'Asset'},
+            {'code': '2100', 'name': 'Rental Distribution Payable / Investor Pending', 'type': 'Liability'},
+            {'code': '2150', 'name': 'Sales Distribution Payable', 'type': 'Liability'},
+            {'code': '2200', 'name': 'Tax Withholding Payable', 'type': 'Liability'},
+            {'code': '2300', 'name': 'Accrued Fees Payable', 'type': 'Liability'},
+            {'code': '3100', 'name': 'Share Capital', 'type': 'Equity'},
+            {'code': '4000', 'name': 'Platform Fee Revenue', 'type': 'Revenue'},
+            {'code': '4100', 'name': 'Admin Fee Revenue – Developer', 'type': 'Revenue'},
+            {'code': '4110', 'name': 'Admin Fee Revenue – Investor', 'type': 'Revenue'},
+            {'code': '4200', 'name': 'Rental Fee Revenue', 'type': 'Revenue'},
+            {'code': '4300', 'name': 'Sales Commission Revenue', 'type': 'Revenue'},
+            {'code': '6000', 'name': 'Rental Income', 'type': 'Revenue'},
+        ]
+        for acc in coa:
+            if not session.query(Account).filter_by(account_code=acc['code']).first():
+                session.add(Account(account_code=acc['code'], account_name=acc['name'], account_type=acc['type']))
+
+        # Sample Fees Config
+        fees = [
+            {'fee_type': 'sales_commission', 'rate': Decimal('0.05')},
+            {'fee_type': 'platform_fee', 'rate': Decimal('0.025')},
+            {'fee_type': 'rental_fee', 'rate': Decimal('0.01')},
+        ]
+        for fee in fees:
+            if not session.query(FeesConfig).filter_by(fee_type=fee['fee_type']).first():
+                session.add(FeesConfig(fee_type=fee['fee_type'], rate=fee['rate'], effective_date=date.today()))
+
+        session.commit()
+    finally:
+        session.close()
+
+if __name__ == '__main__':
+    init_data()
+    app.run(debug=True, host='0.0.0.0', port=5000)        import os
+from flask import Flask, request, jsonify, url_for
+from sqlalchemy import create_engine, Column, String, Integer, Numeric, Boolean, Date, Text, ForeignKey, DateTime, func
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker, relationship
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.exc import IntegrityError
+from datetime import datetime, date
+from dateutil.relativedelta import relativedelta
+from decimal import Decimal
+import uuid
+import json
+
+# For Flask-Admin
+from flask_admin import Admin
+from flask_admin.contrib.sqla import ModelView
+
+# Configuration
+# Set your PostgreSQL URI here, e.g., 'postgresql://username:password@localhost/pact_db'
+DATABASE_URI = os.environ.get('DATABASE_URL', 'postgresql://localhost/pact')
+engine = create_engine(DATABASE_URI)
+Session = sessionmaker(bind=engine)
+Base = declarative_base()
+
+# Extended Models based on the full specification
+class Account(Base):
+    __tablename__ = 'accounts'
+    id = Column(Integer, primary_key=True)
+    account_code = Column(String(10), unique=True, nullable=False)
+    account_name = Column(String(100), nullable=False)
+    account_type = Column(String(20), nullable=False)
+
+class JournalEntry(Base):
+    __tablename__ = 'journal_entries'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    date = Column(Date, nullable=False)
+    description = Column(Text)
+    source_event_id = Column(UUID(as_uuid=True), nullable=False)
+    posting_status = Column(String(20), nullable=False, default='COMMITTED')
+    created_at = Column(DateTime, default=func.current_timestamp())
+
+class JournalLine(Base):
+    __tablename__ = 'journal_lines'
+    id = Column(Integer, primary_key=True)
+    journal_entry_id = Column(UUID(as_uuid=True), ForeignKey('journal_entries.id', ondelete='CASCADE'))
+    account_code = Column(String(10), ForeignKey('accounts.account_code'))
+    amount = Column(Numeric(19, 4), nullable=False)
+    is_debit = Column(Boolean, nullable=False)
+    journal_entry = relationship("JournalEntry")
+    account = relationship("Account")
+
+class Event(Base):
+    __tablename__ = 'events'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    idempotency_key = Column(String(255), unique=True, nullable=False)
+    event_type = Column(String(50), nullable=False)
+    data = Column(Text)  # Stored as JSON string
+    occurred_at = Column(DateTime, nullable=False)
+    processed_at = Column(DateTime)
+
+class FeesConfig(Base):
+    __tablename__ = 'fees_config'
+    fee_type = Column(String(50), primary_key=True)
+    rate = Column(Numeric(10, 4), nullable=False)
+    is_percentage = Column(Boolean, nullable=False, default=True)
+    effective_date = Column(Date, nullable=False)
+
+class Project(Base):
+    __tablename__ = 'projects'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    funding_target = Column(Numeric(19, 2), nullable=False)
+    status = Column(String(50), nullable=False)
+    initial_investment = Column(Numeric(19, 2))
+    start_date = Column(Date)
+    end_date = Column(Date)
+    ticket_price = Column(Numeric(19, 2), nullable=False)  # New: Ticket price
+    shares_per_ticket = Column(Integer, nullable=False)  # New: Shares per ticket
+    total_raised = Column(Numeric(19, 2), default=0)  # Track raised amount
+
+class SPV(Base):
+    __tablename__ = 'spvs'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey('projects.id'))
+    name = Column(String(100), nullable=False)
+    shareholder_registry = Column(Text)  # JSON of shareholders and shares
+    project = relationship("Project")
+
+class InvestmentIntent(Base):
+    __tablename__ = 'investment_intents'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    investor_id = Column(UUID(as_uuid=True))  # Assume Investor model exists
+    project_id = Column(UUID(as_uuid=True), ForeignKey('projects.id'))
+    tickets = Column(Integer, nullable=False)
+    amount = Column(Numeric(19, 2), nullable=False)
+    status = Column(String(20), default='pending')
+    project = relationship("Project")
+
+class EscrowTransaction(Base):
+    __tablename__ = 'escrow_transactions'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    investment_id = Column(UUID(as_uuid=True), ForeignKey('investment_intents.id'))
+    amount = Column(Numeric(19, 2), nullable=False)
+    status = Column(String(20), default='received')
+    transaction_date = Column(DateTime, default=func.current_timestamp())
+    investment = relationship("InvestmentIntent")
+
+class Distribution(Base):
+    __tablename__ = 'distributions'
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey('projects.id'))
+    gross_amount = Column(Numeric(19, 2), nullable=False)
+    distributable_amount = Column(Numeric(19, 2), nullable=False)
+    status = Column(String(20), default='pending')
+    distribution_date = Column(Date)
+    project = relationship("Project")
+
+# Create all tables
+Base.metadata.create_all(engine)
+
+app = Flask(__name__)
+
+# Setup Flask-Admin for admin operation pages
+admin = Admin(app, name='PACT Admin Backend', template_mode='bootstrap3')
+admin.add_view(ModelView(Account, Session))
+admin.add_view(ModelView(JournalEntry, Session))
+admin.add_view(ModelView(JournalLine, Session))
+admin.add_view(ModelView(Event, Session))
+admin.add_view(ModelView(FeesConfig, Session))
+admin.add_view(ModelView(Project, Session))
+admin.add_view(ModelView(SPV, Session))
+admin.add_view(ModelView(InvestmentIntent, Session))
+admin.add_view(ModelView(EscrowTransaction, Session))
+admin.add_view(ModelView(Distribution, Session))
+
+# Helper function to create journal entry
+def create_journal_entry(session, date, description, source_event_id, lines):
+    je_id = uuid.uuid4()
+    je = JournalEntry(
+        id=je_id,
+        date=date,
+        description=description,
+        source_event_id=source_event_id
+    )
+    session.add(je)
+    for line in lines:
+        session.add(JournalLine(
+            journal_entry_id=je_id,
+            account_code=line['account_code'],
+            amount=Decimal(line['amount']),
+            is_debit=line['is_debit']
+        ))
+    return je_id
+
+# API Endpoint for Payment Webhook (Investor Payment as Tickets)
+@app.route('/api/webhooks/payment', methods=['POST'])
+def handle_payment_webhook():
+    data = request.get_json()
+    idempotency_key = request.headers.get('Idempotency-Key')
+    intent_id = data.get('intent_id')
+    amount_paid = Decimal(data.get('amount_paid'))
+    status = data.get('status')
+
+    if not idempotency_key:
+        return jsonify({'error': 'Missing Idempotency-Key header'}), 400
+
+    session = Session()
+    try:
+        event = session.query(Event).filter_by(idempotency_key=idempotency_key).first()
+        if event and event.processed_at:
+            return jsonify(json.loads(event.data).get('response', {}))
+
+        if not event:
+            event = Event(
+                idempotency_key=idempotency_key,
+                event_type='payment_received',
+                data=json.dumps(data),
+                occurred_at=datetime.utcnow()
+            )
+            session.add(event)
+            session.flush()
+
+        if status != 'success':
+            raise ValueError('Payment not successful')
+
+        intent = session.query(InvestmentIntent).get(intent_id)
+        if not intent:
+            raise ValueError('Investment intent not found')
+
+        intent.status = 'paid'
+        intent.amount = amount_paid
+        project = intent.project
+        project.total_raised += amount_paid
+
+        # Create Escrow Transaction
+        escrow_tx = EscrowTransaction( 
+editor: from back end cloud. 
+import os
+import logging
+from flask import Flask, request, jsonify, url_for, render_template, send_from_directory
+from sqlalchemy import create_engine, Column, String, Integer, JSON, Boolean
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker, scoped_session
+from werkzeug.utils import secure_filename
+
+# For Flask-Admin
+from flask_admin import Admin
+from flask_admin.contrib.sqla import ModelView
+
+# Setup logging for debugging
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger(__name__)
+
+# Configuration
+DATABASE_URI = os.environ.get('DATABASE_URL', 'postgresql://localhost/pact')  # Use cloud DB URI for production
+engine = create_engine(DATABASE_URI)
+session_factory = sessionmaker(bind=engine)
+Session = scoped_session(session_factory)
+Base = declarative_base()
+
+# Page model for website editor
+class Page(Base):
+    __tablename__ = 'pages'
+    id = Column(Integer, primary_key=True)
+    title = Column(String(100), nullable=False)
+    slug = Column(String(100), unique=True, nullable=False)
+    project_json = Column(JSON)  # Full GrapesJS project data
+    is_published = Column(Boolean, default=False)
+
+# Create tables if not exist (with logging)
+try:
+    Base.metadata.create_all(engine)
+    logger.debug("Database tables created successfully.")
+except Exception as e:
+    logger.error(f"Error creating database tables: {str(e)}")
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'your_secret_key'  # Required for sessions, etc.
+app.config['UPLOAD_FOLDER'] = 'static/uploads'
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+# Setup Flask-Admin for admin pages
+admin = Admin(app, name='Website Admin Editor', template_mode='bootstrap3')
+admin.add_view(ModelView(Page, Session, category='Website'))
+logger.debug("Flask-Admin initialized.")
+
+# Website Editor Routes (Integrated like B12 editor using GrapesJS)
+# Editor page
+@app.route('/admin/edit_page/<int:page_id>')
+def edit_page(page_id):
+    logger.debug(f"Accessing edit page for page_id: {page_id}")
+    return render_template('editor.html', page_id=page_id)
+
+# API to load page data for GrapesJS
+@app.route('/api/load_page/<int:page_id>', methods=['GET'])
+def load_page(page_id):
+    session = Session()
+    try:
+        logger.debug(f"Loading page data for page_id: {page_id}")
+        page = session.query(Page).get(page_id)
+        if not page:
+            logger.warning(f"Page not found for page_id: {page_id}")
+            return jsonify({}), 200
+        data = page.project_json or {}
+        logger.debug(f"Loaded data: {data}")
+        return jsonify(data)
+    except Exception as e:
+        logger.error(f"Error loading page {page_id}: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for load_page.")
+
+# API to save page data from GrapesJS
+@app.route('/api/save_page/<int:page_id>', methods=['POST'])
+def save_page(page_id):
+    data = request.json
+    session = Session()
+    try:
+        logger.debug(f"Saving page data for page_id: {page_id}, data: {data}")
+        page = session.query(Page).get(page_id)
+        if not page:
+            logger.warning(f"Page not found for page_id: {page_id}")
+            return jsonify({'error': 'Page not found'}), 404
+        page.project_json = data
+        session.commit()
+        logger.debug("Page saved successfully.")
+        return jsonify({'status': 'success'})
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error saving page {page_id}: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for save_page.")
+
+# API to publish page
+@app.route('/api/publish_page/<int:page_id>', methods=['POST'])
+def publish_page(page_id):
+    session = Session()
+    try:
+        logger.debug(f"Publishing page for page_id: {page_id}")
+        page = session.query(Page).get(page_id)
+        if not page:
+            logger.warning(f"Page not found for page_id: {page_id}")
+            return jsonify({'error': 'Page not found'}), 404
+        page.is_published = True
+        session.commit()
+        logger.debug("Page published successfully.")
+        return jsonify({'status': 'published'})
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error publishing page {page_id}: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for publish_page.")
+
+# Public route to view published page
+@app.route('/<slug>')
+def view_page(slug):
+    session = Session()
+    try:
+        logger.debug(f"Viewing page for slug: {slug}")
+        page = session.query(Page).filter_by(slug=slug, is_published=True).first()
+        if not page:
+            logger.warning(f"Published page not found for slug: {slug}")
+            return 'Not found', 404
+        project = page.project_json or {}
+        html_content = project.get('html', '')
+        css_content = project.get('css', '')
+        js_content = project.get('javascript', '')  # Support JS for actions
+        rendered_page = f'<style>{css_content}</style>{html_content}<script>{js_content}</script>'
+        logger.debug(f"Rendered page content length: {len(rendered_page)}")
+        return rendered_page
+    except Exception as e:
+        logger.error(f"Error viewing page {slug}: {str(e)}")
+        return 'Internal Server Error', 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for view_page.")
+
+# API for image/file uploads (for GrapesJS asset manager)
+@app.route('/api/upload', methods=['POST'])
+def upload_asset():
+    if 'file' not in request.files:
+        logger.warning("No file part in upload request.")
+        return jsonify({'error': 'No file part'}), 400
+    file = request.files['file']
+    if file.filename == '':
+        logger.warning("No selected file in upload request.")
+        return jsonify({'error': 'No selected file'}), 400
+    if file:
+        filename = secure_filename(file.filename)
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(file_path)
+        url = url_for('uploaded_file', filename=filename, _external=True)
+        logger.debug(f"File uploaded: {filename}, URL: {url}")
+        return jsonify({'src': url})
+    logger.error("Unexpected error in upload_asset.")
+    return jsonify({'error': 'Upload failed'}), 500
+
+# Serve uploaded files
+@app.route('/uploads/<filename>')
+def uploaded_file(filename):
+    logger.debug(f"Serving uploaded file: {filename}")
+    try:
+        return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+    except Exception as e:
+        logger.error(f"Error serving file {filename}: {str(e)}")
+        return 'File not found', 404
+
+if __name__ == '__main__':
+    logger.info("Starting Flask app in debug mode.")
+    app.run(debug=True, host='0.0.0.0', port=5000)

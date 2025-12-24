@@ -1,0 +1,90 @@
+textYou are an expert Flask + Flask-Admin + SQLAlchemy developer working exclusively on my existing Replit project (a real-estate crowdfunding platform called PACT).
+
+Your ONLY task is to apply the exact fixes and improvements listed below. Do NOT add any new features, new models (except DeletedItems), new pages, or assumptions. Do NOT refactor unrelated code. Make only the minimum, secure, bug-free changes required to solve the listed problems.
+
+CRITICAL: After finishing, the published deployed version at the public Replit URL must show the NEW fixed code, not the old broken version. Ensure all changes are saved, the server is fully restarts, and the deployment is forced to rebuild.
+
+APPLY THESE FIXES EXACTLY:
+
+1. **Create DeletedItems model exactly once (if not exists):**
+```python
+class DeletedItems(Base):
+    __tablename__ = 'deleted_items'
+    id = Column(Integer, primary_key=True)
+    item_type = Column(String(50), nullable=False)
+    item_id = Column(Integer, nullable=False)
+    deleted_at = Column(DateTime, default=datetime.utcnow)
+    reason = Column(JSON, nullable=False)
+Run Base.metadata.create_all(engine) after it.
+
+Fix ALL Admin deletions (User, Property, SPV, Document, Investment) to:
+Actually delete the object
+Log the deletion in DeletedItems table
+Log the action with logger.info
+Flash success message
+Handle exceptions with rollback + flash error
+For Property deletion: set property_id = None on related Investments (do not cascade delete investments)
+
+Fix UserView in admin:
+Override detail_view to use custom template admin/user_detail.html
+In user_detail.html create 4 working buttons that redirect to:
+/admin/user/<id>/profile
+/admin/user/<id>/kyc (custom route showing KYC status + docs)
+/admin/user/<id>/investments (list investments for that user)
+/admin/user/<id>/wallet (show wallet + transactions)
+
+Fix Quick Actions column in Users list: add working View / Edit / Delete buttons
+
+Fix PropertyView in admin:
+Add "View" button column that links to /admin/property/<id>
+Create route + template admin/property_detail.html with:
+View Investors button → /admin/property/<id>/investors
+Full property info, images, documents, funding progress
+
+
+Create all missing admin custom routes & templates:
+/admin/property/<id> → property_detail.html
+/admin/property/<id>/investors → list investments
+/admin/user/<id>/kyc → KYC details + document list
+/admin/user/<id>/investments
+/admin/user/<id>/wallet
+/admin/investment/<id> → investment_detail.html with Confirm / Cancel buttons that update status + create ledger entries
+/admin/documents → documents.html with View/Download/Delete
+/admin/accounting → accounting.html with popovers
+/admin/legal → legal.html with "ESign Requests" button
+
+Investor-side property view (/investor/property/<id>):
+Render all images from property.modular_blocks['images'] as /uploads/{{ filename }}
+Render all documents as downloadable links
+If no documents → flash warning
+
+Fix ALL Jinja template inheritance:
+Every admin custom template must start with:
+{% extends "admin/master.html" %}
+Every investor template must extend the correct base
+
+Fees display in contracts & investor views:
+Show ONLY investor-facing fees (1.5% Acquisition, 1.5% Annual Admin, 10% Rental, 2.5% Exit, 7% Performance, 2.5% Secondary, plus full Performance Waterfall)
+HIDE all developer-side fees
+In generate_contract() route, auto-populate only these fees
+
+Security & robustness (must be present in every fix):
+Use scoped_session or Session() with try/except/finally + rollback on error
+Validate all forms
+Use secure_filename from Werkzeug
+Log every delete/update/creation must be logged via logger.info/logger.error
+Flash messages on success and error
+
+Final deployment enforcement:
+After all changes, run these commands in the shell:
+pkill -f python && pkill -f node
+echo "kill 1" > .replit  # force full restart
+Then click "Run" again
+Then click "Publish → Update" (or new publish) to force new deployment
+Confirm the published URL now shows the new version (test one of the new buttons)
+
+
+Do not explain. Do not ask questions. Just implement exactly as written above, commit all changes, force server restart, and force a fresh publish so the public deployed app finally reflects the fixed version.
+textCopy and paste this entire block into Replit’s AI agent. It will make all the required fixes, log deletions properly, add the missing buttons and navigations, fix templates, and — most importantly — **force the published version to update** by killing old processes and triggering a fresh deployment.
+
+After it finishes, manually click **Publish → Update** one final time (or create a new publish) and hard-refresh the public URL. Your new fixed version will finally be live.1.7s

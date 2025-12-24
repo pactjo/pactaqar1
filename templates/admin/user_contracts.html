@@ -1,0 +1,202 @@
+{% extends 'admin/master_custom.html' %}
+
+{% block admin_content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-file-earmark-text me-2"></i>{{ user.full_name }} - Contracts</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('user.index_view') }}">Users</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin_user_profile', user_id=user.id) }}">{{ user.full_name }}</a></li>
+                    <li class="breadcrumb-item active">Contracts</li>
+                </ol>
+            </nav>
+        </div>
+        <a href="{{ url_for('admin_user_profile', user_id=user.id) }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to User
+        </a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="btn-group" role="group">
+                <a href="{{ url_for('admin_user_profile', user_id=user.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-person me-1"></i>Profile
+                </a>
+                <a href="{{ url_for('admin_user_kyc', user_id=user.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-shield-check me-1"></i>KYC
+                </a>
+                <a href="{{ url_for('admin_user_investments', user_id=user.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-wallet2 me-1"></i>Investments
+                </a>
+                <a href="{{ url_for('admin_user_payments', user_id=user.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-credit-card me-1"></i>Payments
+                </a>
+                <a href="{{ url_for('admin_user_contracts', user_id=user.id) }}" class="btn btn-primary active">
+                    <i class="bi bi-file-earmark-text me-1"></i>Contracts
+                </a>
+                <a href="{{ url_for('admin_user_wallet', user_id=user.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-cash-stack me-1"></i>Wallet
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">E-Signature Requests</h5>
+        </div>
+        <div class="card-body">
+            {% if esign_requests %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Investment</th>
+                            <th>Status</th>
+                            <th>Sent</th>
+                            <th>Viewed</th>
+                            <th>Signed</th>
+                            <th>Expires</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for esign in esign_requests %}
+                        <tr>
+                            <td>
+                                {% if esign.investment %}
+                                <a href="{{ url_for('investment.details_view', id=esign.investment.id) }}">
+                                    {{ esign.investment.reference_number }}
+                                </a>
+                                <div class="small text-muted">{{ esign.investment.property.title[:30] }}...</div>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set status_colors = {'DRAFT': 'secondary', 'SENT': 'warning', 'VIEWED': 'info', 'SIGNED': 'success', 'DECLINED': 'danger', 'EXPIRED': 'dark', 'CANCELLED': 'dark'} %}
+                                <span class="badge bg-{{ status_colors.get(esign.status.name, 'secondary') }}">
+                                    {{ esign.status.value.title() }}
+                                </span>
+                            </td>
+                            <td>{{ esign.sent_at.strftime('%Y-%m-%d') if esign.sent_at else '-' }}</td>
+                            <td>{{ esign.viewed_at.strftime('%Y-%m-%d') if esign.viewed_at else '-' }}</td>
+                            <td>{{ esign.signed_at.strftime('%Y-%m-%d') if esign.signed_at else '-' }}</td>
+                            <td>
+                                {% if esign.expires_at %}
+                                {{ esign.expires_at.strftime('%Y-%m-%d') }}
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    {% if esign.document and esign.document.file_url %}
+                                    <a href="{{ esign.document.file_url }}" target="_blank" class="btn btn-outline-primary" title="View Document">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if esign.status.name in ['SENT', 'VIEWED'] %}
+                                    <button type="button" class="btn btn-outline-success send-reminder" data-id="{{ esign.id }}" title="Send Reminder">
+                                        <i class="bi bi-bell"></i>
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-file-earmark-x fs-1 text-muted"></i>
+                <p class="mt-3 text-muted">No e-signature requests found.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Contract Documents</h5>
+        </div>
+        <div class="card-body">
+            {% if contracts %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Status</th>
+                            <th>Signed At</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for contract in contracts %}
+                        <tr>
+                            <td>{{ contract.name }}</td>
+                            <td>
+                                {% if contract.is_signed %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Signed</span>
+                                {% else %}
+                                <span class="badge bg-warning"><i class="bi bi-clock me-1"></i>Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ contract.signed_at.strftime('%Y-%m-%d %H:%M') if contract.signed_at else '-' }}</td>
+                            <td>{{ contract.created_at.strftime('%Y-%m-%d') if contract.created_at else '-' }}</td>
+                            <td>
+                                {% if contract.file_url %}
+                                <a href="{{ contract.file_url }}" target="_blank" class="btn btn-sm btn-outline-primary" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ contract.file_url }}" download class="btn btn-sm btn-outline-secondary" title="Download">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-folder-x fs-1 text-muted"></i>
+                <p class="mt-3 text-muted">No contract documents found.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.send-reminder').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const esignId = this.dataset.id;
+            if (confirm('Send a reminder to sign this contract?')) {
+                fetch(`/api/contracts/reminder/${esignId}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Reminder sent successfully!');
+                    } else {
+                        alert('Error: ' + (data.error || 'Failed to send reminder'));
+                    }
+                })
+                .catch(err => alert('Error sending reminder'));
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

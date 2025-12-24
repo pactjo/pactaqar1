@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}My Documents - PACT{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h1 class="fw-bold mb-4">My Documents</h1>
+    
+    <div class="card">
+        <div class="card-body p-0">
+            {% if documents %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Document</th>
+                            <th>Type</th>
+                            <th>Property</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for document in documents %}
+                        <tr>
+                            <td>
+                                <i class="bi bi-file-earmark-{% if document.file_type and 'pdf' in document.file_type|lower %}pdf text-danger{% else %}text me-2 text-primary{% endif %} me-2"></i>
+                                {{ document.name }}
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">{{ document.document_type.value.replace('_', ' ').title() }}</span>
+                            </td>
+                            <td>{{ document.property.title if document.property else '-' }}</td>
+                            <td>
+                                {% if document.is_signed %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Signed</span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ document.created_at.strftime('%b %d, %Y') }}</td>
+                            <td class="text-nowrap">
+                                <a href="{{ url_for('view_document', document_id=document.id) }}" class="btn btn-sm btn-outline-primary" target="_blank" title="View">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{{ document.file_url }}" class="btn btn-sm btn-outline-secondary" download title="Download">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                                <form action="{{ url_for('delete_document', document_id=document.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this document?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-folder2-open display-1 text-muted mb-3"></i>
+                <h5>No Documents Yet</h5>
+                <p class="text-muted">Your investment contracts and certificates will appear here.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

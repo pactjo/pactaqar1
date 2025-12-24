@@ -1,0 +1,78 @@
+# ... existing imports ...
+
+class DeletedItems(Base):
+    __tablename__ = 'deleted_items'
+    id = Column(Integer, primary_key=True)
+    item_type = Column(String)
+    item_id = Column(Integer)
+    deleted_at = Column(DateTime, default=datetime.utcnow)
+    reason = Column(JSON)
+
+Base.metadata.create_all(engine)
+
+# UserView override
+class UserView(ModelView):
+    # ... existing ...
+    def on_model_delete(self, model):
+        session = Session()
+        try:
+            del_item = DeletedItems(item_type='user', item_id=model.id, reason={'by': 'admin'})
+            session.add(del_item)
+            session.delete(model)
+            session.commit()
+            flash('User deleted and logged')
+            logger.info(f"Deleted user {model.id}")
+        except Exception as e:
+            session.rollback()
+            flash(str(e), 'error')
+            logger.error(str(e))
+        finally:
+            session.close()
+
+# Similar for PropertyView, SPVView, DocumentView with on_model_delete setting foreign keys null, add to DeletedItems
+
+# PropertyView
+class PropertyView(ModelView):
+    # ... add column 'view' formatter: def _view_formatter(view, context, model, name):
+        return Markup(f'<a class="btn btn-info" href="{url_for("admin.property_detail", property_id=model.id)}">View</a>')
+    column_formatters = {'view': _view_formatter}
+    def on_model_delete(self, model):
+        session = Session()
+        try:
+            session.query(Investment).filter_by(property_id=model.id).update({'property_id': None})
+            del_item = DeletedItems(item_type='property', item_id=model.id, reason={'by': 'admin'})
+            session.add(del_item)
+            session.delete(model)
+            session.commit()
+            flash('Property deleted, investments updated')
+        except Exception as e:
+            session.rollback()
+            flash(str(e), 'error')
+        finally:
+            session.close()
+
+# Add routes for property_detail, property_investors, spv_detail, esign_requests, payments, contracts, etc.
+@app.route('/admin/property/<int:property_id>')
+def property_detail(property_id):
+    session = Session()
+    property = session.query(Property).get(property_id)
+    session.close()
+    return render_template('admin/property_detail.html', property=property)
+
+# ... similar for others ...
+
+# Investor property view fix
+@app.route('/investor/property/<int:property_id>')
+def investor_property(property_id):
+    session = Session()
+    property = session.query(Property).get(property_id)
+    # Render images from modular_blocks['images'] as <img src="/uploads/{{ img }}" >
+    # Docs as <a href="/uploads/{{ doc }}" download>Download</a>
+    # Block sign if no docs: if not property.docs: flash('Attach docs first')
+    session.close()
+    return render_template('investor/property.html', property=property)
+
+# Fix templates extends to 'admin/master.html'
+
+# For fees in contracts: in generate_contract, auto-fill investor fees only from provided text
+# ... integrate in /admin/legal/generate_contract route

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Payment - PACT{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2 class="fw-bold mb-1">Complete Your Payment</h2>
+                    <p class="text-muted mb-0">Reference: {{ investment.reference_number }}</p>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-primary fs-6">Step 3 of 3</span>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-lg-7">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-credit-card me-2"></i>Payment Options</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="list-group list-group-flush">
+                                <div class="list-group-item border-0 px-0">
+                                    <div class="d-flex align-items-center">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="paymentMethod" id="stripe" value="stripe" checked>
+                                            <label class="form-check-label" for="stripe">
+                                                <strong>Pay with Card (Stripe)</strong>
+                                                <p class="text-muted small mb-0">Secure payment via Stripe. Visa, Mastercard, Amex accepted.</p>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="list-group-item border-0 px-0">
+                                    <div class="d-flex align-items-center">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="paymentMethod" id="bankTransfer" value="bank">
+                                            <label class="form-check-label" for="bankTransfer">
+                                                <strong>Bank Transfer</strong>
+                                                <p class="text-muted small mb-0">Manual bank transfer. Processing time: 2-3 business days.</p>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="bankDetails" class="mt-4 d-none">
+                                <div class="alert alert-info">
+                                    <h6><i class="bi bi-bank me-2"></i>Bank Transfer Details</h6>
+                                    <p class="mb-2">Please transfer the exact amount to:</p>
+                                    <ul class="mb-2">
+                                        <li><strong>Bank:</strong> PACT Investment Bank</li>
+                                        <li><strong>Account Name:</strong> PACT Platform LLC</li>
+                                        <li><strong>Account Number:</strong> XXXX-XXXX-XXXX</li>
+                                        <li><strong>Routing Number:</strong> XXXXXXXX</li>
+                                        <li><strong>Reference:</strong> {{ investment.reference_number }}</li>
+                                    </ul>
+                                    <p class="mb-0 small">Please include your investment reference number in the transfer memo.</p>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-4">
+                                <button id="payButton" class="btn btn-primary btn-lg w-100" onclick="processPayment()">
+                                    <i class="bi bi-lock me-2"></i>Pay ${{ "{:,.2f}".format(investment.amount) }}
+                                </button>
+                            </div>
+                            
+                            <p class="text-muted small text-center mt-3">
+                                <i class="bi bi-shield-check me-1"></i>Your payment is secured with 256-bit SSL encryption
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-lg-5">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="mb-3">Order Summary</h5>
+                            
+                            <div class="d-flex mb-3">
+                                <img src="{{ investment.property.featured_image_url or 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=100' }}" 
+                                     class="rounded me-3" style="width: 80px; height: 80px; object-fit: cover;" alt="{{ investment.property.title }}">
+                                <div>
+                                    <h6 class="mb-1">{{ investment.property.title }}</h6>
+                                    <p class="text-muted small mb-0">{{ investment.tickets_purchased }} ticket(s)</p>
+                                </div>
+                            </div>
+                            
+                            <hr>
+                            
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Investment Amount</span>
+                                <span>${{ "{:,.2f}".format(investment.amount - investment.platform_fee) }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Platform Fee (2%)</span>
+                                <span>${{ "{:,.2f}".format(investment.platform_fee) }}</span>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between fs-5 fw-bold">
+                                <span>Total</span>
+                                <span>${{ "{:,.2f}".format(investment.amount) }}</span>
+                            </div>
+                            
+                            <div class="alert alert-success mt-4 mb-0">
+                                <i class="bi bi-check-circle me-2"></i>
+                                <strong>Contract Signed</strong>
+                                <p class="mb-0 small">on {{ investment.contract_signed_at.strftime('%B %d, %Y at %H:%M') if investment.contract_signed_at else 'N/A' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.querySelectorAll('input[name="paymentMethod"]').forEach(function(radio) {
+    radio.addEventListener('change', function() {
+        const bankDetails = document.getElementById('bankDetails');
+        const payButton = document.getElementById('payButton');
+        
+        if (this.value === 'bank') {
+            bankDetails.classList.remove('d-none');
+            payButton.textContent = 'I have completed the bank transfer';
+            payButton.innerHTML = '<i class="bi bi-check-circle me-2"></i>I have completed the bank transfer';
+        } else {
+            bankDetails.classList.add('d-none');
+            payButton.innerHTML = '<i class="bi bi-lock me-2"></i>Pay ${{ "{:,.2f}".format(investment.amount) }}';
+        }
+    });
+});
+
+async function processPayment() {
+    const selectedMethod = document.querySelector('input[name="paymentMethod"]:checked').value;
+    
+    if (selectedMethod === 'stripe') {
+        try {
+            const response = await fetch('/api/stripe/create-checkout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    investment_id: '{{ investment.id }}'
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.checkout_url) {
+                window.location.href = data.checkout_url;
+            } else if (data.error) {
+                alert('Payment error: ' + data.error);
+            }
+        } catch (error) {
+            alert('An error occurred. Please try again.');
+        }
+    } else {
+        alert('Thank you! We will verify your bank transfer and update your investment status within 2-3 business days.');
+        window.location.href = '{{ url_for("investor_dashboard") }}';
+    }
+}
+</script>
+{% endblock %}

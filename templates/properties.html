@@ -1,0 +1,145 @@
+{% extends "base.html" %} {% block title %}Investment Properties - PACT{%
+endblock %} {% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Investment Properties</h1>
+            <p class="text-muted mb-0">
+                Browse available real estate investment opportunities
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {% if properties.items %} {% for property in properties.items %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card card-property h-100">
+                <img
+                    src="{{ featured_images.get(property.id) or property.featured_image_url or 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400' }}"
+                    class="property-image"
+                    alt="{{ property.title }}"
+                />
+                <div class="card-body">
+                    <div
+                        class="d-flex justify-content-between align-items-start mb-2"
+                    >
+                        <span
+                            class="badge bg-{{ 'success' if property.status.value == 'funding' else 'primary' }} badge-status"
+                        >
+                            {{ property.status.value | title }}
+                        </span>
+                        {% if property.expected_roi %}
+                        <span class="badge bg-warning text-dark badge-status"
+                            >{{ property.expected_roi }}% ROI</span
+                        >
+                        {% endif %}
+                    </div>
+                    <h5 class="card-title">{{ property.title }}</h5>
+                    <p class="text-muted small mb-2">
+                        <i class="bi bi-geo-alt me-1"></i>{{ property.city }}{%
+                        if property.country %}, {{ property.country }}{% endif
+                        %}
+                    </p>
+                    <p class="card-text small">
+                        {{ (property.short_description or property.description
+                        or '')[:100] }}...
+                    </p>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>Funding Progress</span>
+                            <span
+                                >${{ "{:,.0f}".format(property.current_funding
+                                or 0) }} / ${{
+                                "{:,.0f}".format(property.funding_target)
+                                }}</span
+                            >
+                        </div>
+                        <div class="progress">
+                            <div
+                                class="progress-bar bg-success"
+                                style="width: {{ ((property.current_funding or 0) / property.funding_target * 100) | round(1) }}%"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <div class="row text-center small text-muted">
+                        <div class="col-4 border-end">
+                            <div class="fw-bold text-dark">
+                                ${{ "{:,.0f}".format(property.ticket_price) }}
+                            </div>
+                            <div>Per Ticket</div>
+                        </div>
+                        <div class="col-4 border-end">
+                            <div class="fw-bold text-dark">
+                                {{ property.expected_rental_yield or '8' }}%
+                            </div>
+                            <div>Yield</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="fw-bold text-dark">
+                                {{ property.investment_term_months or 36 }}mo
+                            </div>
+                            <div>Term</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <a
+                        href="{{ url_for('property_detail', slug=property.slug) }}"
+                        class="btn btn-primary w-100"
+                        >View Details</a
+                    >
+                </div>
+            </div>
+        </div>
+        {% endfor %} {% else %}
+        <div class="col-12 text-center py-5">
+            <i class="bi bi-building display-1 text-muted mb-3"></i>
+            <h4>No Properties Available</h4>
+            <p class="text-muted">
+                Check back soon for new investment opportunities.
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if properties.pages > 1 %}
+    <nav class="mt-5">
+        <ul class="pagination justify-content-center">
+            {% if properties.has_prev %}
+            <li class="page-item">
+                <a
+                    class="page-link"
+                    href="{{ url_for('properties_list', page=properties.prev_num) }}"
+                    >Previous</a
+                >
+            </li>
+            {% endif %} {% for page in properties.iter_pages() %} {% if page %}
+            <li
+                class="page-item {{ 'active' if page == properties.page else '' }}"
+            >
+                <a
+                    class="page-link"
+                    href="{{ url_for('properties_list', page=page) }}"
+                    >{{ page }}</a
+                >
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+                <span class="page-link">...</span>
+            </li>
+            {% endif %} {% endfor %} {% if properties.has_next %}
+            <li class="page-item">
+                <a
+                    class="page-link"
+                    href="{{ url_for('properties_list', page=properties.next_num) }}"
+                    >Next</a
+                >
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,251 @@
+import os
+import logging
+from flask import Flask, request, jsonify, url_for, render_template, send_from_directory
+from sqlalchemy import create_engine, Column, String, Integer, JSON, Boolean
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker, scoped_session
+from werkzeug.utils import secure_filename
+
+# For Flask-Admin
+from flask_admin import Admin
+from flask_admin.contrib.sqla import ModelView
+
+# Setup logging for debugging
+logging.basicConfig(level=logging.DEBUG)
+logger = logging.getLogger(__name__)
+
+# Configuration for Replit - Use SQLite for simplicity in Replit environment
+DATABASE_URI = 'sqlite:///pact.db'  # Suitable for Replit; create db file in root
+engine = create_engine(DATABASE_URI)
+session_factory = sessionmaker(bind=engine)
+Session = scoped_session(session_factory)
+Base = declarative_base()
+
+# Page model for website editor
+class Page(Base):
+    __tablename__ = 'pages'
+    id = Column(Integer, primary_key=True)
+    title = Column(String(100), nullable=False)
+    slug = Column(String(100), unique=True, nullable=False)
+    project_json = Column(JSON)  # Full GrapesJS project data (html, css, js, components)
+    is_published = Column(Boolean, default=False)
+
+# Enhanced: Form Submission model to track form submissions (cloning B12's form submissions)
+class FormSubmission(Base):
+    __tablename__ = 'form_submissions'
+    id = Column(Integer, primary_key=True)
+    page_id = Column(Integer, ForeignKey('pages.id'))
+    data = Column(JSON)  # JSON data from form
+    submitted_at = Column(String(50))  # Timestamp
+
+# Create tables if not exist (with logging)
+try:
+    Base.metadata.create_all(engine)
+    logger.debug("Database tables created successfully.")
+except Exception as e:
+    logger.error(f"Error creating database tables: {str(e)}")
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = 'your_secret_key'  # Required for sessions, etc.
+app.config['UPLOAD_FOLDER'] = 'static/uploads'
+os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+
+# Setup Flask-Admin for admin pages
+admin = Admin(app, name='Website Admin Editor', template_mode='bootstrap3')
+admin.add_view(ModelView(Page, Session, category='Website'))
+admin.add_view(ModelView(FormSubmission, Session, category='Website'))  # Add view for form submissions
+logger.debug("Flask-Admin initialized.")
+
+# Website Editor Routes (Cloning B12-like editing functionality: drag-and-drop for text/images/colors/fonts/layouts, add/remove sections like headers/footers/galleries/forms, real-time previews, integrations for payments/forms/emails)
+# Editor page - Enhanced to support full B12-like interface with pages list, style, settings, form submissions, history
+@app.route('/admin/edit_page/<int:page_id>')
+def edit_page(page_id):
+    logger.debug(f"Accessing edit page for page_id: {page_id}")
+    return render_template('editor.html', page_id=page_id)
+
+# API to load page data for GrapesJS - Enhanced to include components for advanced customization
+@app.route('/api/load_page/<int:page_id>', methods=['GET'])
+def load_page(page_id):
+    session = Session()
+    try:
+        logger.debug(f"Loading page data for page_id: {page_id}")
+        page = session.query(Page).get(page_id)
+        if not page:
+            logger.warning(f"Page not found for page_id: {page_id}")
+            return jsonify({}), 200
+        data = page.project_json or {}
+        logger.debug(f"Loaded data: {data}")
+        return jsonify(data)
+    except Exception as e:
+        logger.error(f"Error loading page {page_id}: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for load_page.")
+
+# API to save page data from GrapesJS - Enhanced to support saving layouts, styles, integrations
+@app.route('/api/save_page/<int:page_id>', methods=['POST'])
+def save_page(page_id):
+    data = request.json
+    session = Session()
+    try:
+        logger.debug(f"Saving page data for page_id: {page_id}, data: {data}")
+        page = session.query(Page).get(page_id)
+        if not page:
+            logger.warning(f"Page not found for page_id: {page_id}")
+            return jsonify({'error': 'Page not found'}), 404
+        page.project_json = data
+        session.commit()
+        logger.debug("Page saved successfully.")
+        return jsonify({'status': 'success'})
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error saving page {page_id}: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for save_page.")
+
+# New: API to add new page (cloning B12's "Add page" with common types like About, Blog, Contact, etc.)
+@app.route('/api/add_page', methods=['POST'])
+def add_page():
+    data = request.json
+    title = data.get('title')
+    slug = data.get('slug', title.lower().replace(' ', '-'))
+    template_type = data.get('template_type', 'blank')  # e.g., 'about', 'blog', 'contact', etc.
+    session = Session()
+    try:
+        logger.debug(f"Adding new page: title={title}, slug={slug}, template_type={template_type}")
+        if session.query(Page).filter_by(slug=slug).first():
+            return jsonify({'error': 'Slug already exists'}), 400
+        new_page = Page(title=title, slug=slug, project_json=get_template_json(template_type))
+        session.add(new_page)
+        session.commit()
+        logger.debug(f"New page added with id: {new_page.id}")
+        return jsonify({'status': 'success', 'page_id': new_page.id})
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error adding page: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for add_page.")
+
+# Helper function for predefined templates (cloning B12's commonly added pages)
+def get_template_json(template_type):
+    templates = {
+        'blank': {'html': '<div>Blank page content</div>', 'css': '', 'javascript': ''},
+        'about': {'html': '<section><h1>About Us</h1><p>Your about content here.</p></section>', 'css': '', 'javascript': ''},
+        'blog': {'html': '<section><h1>Blog</h1><article>Blog post</article></section>', 'css': '', 'javascript': ''},
+        'contact': {'html': '<section><h1>Contact</h1><form>Contact form</form></section>', 'css': '', 'javascript': ''},
+        'faq': {'html': '<section><h1>FAQ</h1><dl><dt>Question</dt><dd>Answer</dd></dl></section>', 'css': '', 'javascript': ''},
+        'gallery': {'html': '<section><h1>Gallery</h1><img src="" alt="Image"></section>', 'css': '', 'javascript': ''},
+        # Add more as needed
+    }
+    return templates.get(template_type, templates['blank'])
+
+# API to publish page - Ensures changes reflect on frontend
+@app.route('/api/publish_page/<int:page_id>', methods=['POST'])
+def publish_page(page_id):
+    session = Session()
+    try:
+        logger.debug(f"Publishing page for page_id: {page_id}")
+        page = session.query(Page).get(page_id)
+        if not page:
+            logger.warning(f"Page not found for page_id: {page_id}")
+            return jsonify({'error': 'Page not found'}), 404
+        page.is_published = True
+        session.commit()
+        logger.debug("Page published successfully.")
+        return jsonify({'status': 'published'})
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error publishing page {page_id}: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for publish_page.")
+
+# Public route to view published page (reflects changes on client frontend after publish, with real-time preview support)
+@app.route('/<slug>')
+def view_page(slug):
+    session = Session()
+    try:
+        logger.debug(f"Viewing page for slug: {slug}")
+        page = session.query(Page).filter_by(slug=slug, is_published=True).first()
+        if not page:
+            logger.warning(f"Published page not found for slug: {slug}")
+            return 'Not found', 404
+        project = page.project_json or {}
+        html_content = project.get('html', '')
+        css_content = project.get('css', '')
+        js_content = project.get('javascript', '')  # Support JS for actions/navigation/integrations
+        rendered_page = f'<style>{css_content}</style>{html_content}<script>{js_content}</script>'
+        logger.debug(f"Rendered page content length: {len(rendered_page)}")
+        return rendered_page
+    except Exception as e:
+        logger.error(f"Error viewing page {slug}: {str(e)}")
+        return 'Internal Server Error', 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for view_page.")
+
+# New: API for form submissions (cloning B12's form submissions tracking)
+@app.route('/api/submit_form/<int:page_id>', methods=['POST'])
+def submit_form(page_id):
+    data = request.json
+    session = Session()
+    try:
+        logger.debug(f"Submitting form for page_id: {page_id}, data: {data}")
+        submission = FormSubmission(page_id=page_id, data=data, submitted_at=str(datetime.now()))
+        session.add(submission)
+        session.commit()
+        logger.debug("Form submitted successfully.")
+        return jsonify({'status': 'success'})
+    except Exception as e:
+        session.rollback()
+        logger.error(f"Error submitting form for page {page_id}: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        session.remove()
+        logger.debug("Session closed for submit_form.")
+
+# API for image/file uploads (enhanced for metadata/position/replace as in screenshot)
+@app.route('/api/upload', methods=['POST'])
+def upload_asset():
+    if 'file' not in request.files:
+        logger.warning("No file part in upload request.")
+        return jsonify({'error': 'No file part'}), 400
+    file = request.files['file']
+    if file.filename == '':
+        logger.warning("No selected file in upload request.")
+        return jsonify({'error': 'No selected file'}), 400
+    if file:
+        filename = secure_filename(file.filename)
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        file.save(file_path)
+        url = url_for('uploaded_file', filename=filename, _external=True)
+        logger.debug(f"File uploaded: {filename}, URL: {url}")
+        return jsonify({'src': url, 'metadata': {'position': 'default', 'alt': filename}})  # Enhanced with metadata
+    logger.error("Unexpected error in upload_asset.")
+    return jsonify({'error': 'Upload failed'}), 500
+
+# Serve uploaded files
+@app.route('/uploads/<filename>')
+def uploaded_file(filename):
+    logger.debug(f"Serving uploaded file: {filename}")
+    try:
+        return send_from_directory(app.config['UPLOAD_FOLDER'], filename)
+    except Exception as e:
+        logger.error(f"Error serving file {filename}: {str(e)}")
+        return 'File not found', 404
+
+# New: API for page history (cloning B12's history for undo/redo, versions)
+@app.route('/api/page_history/<int:page_id>', methods=['GET'])
+def page_history(page_id):
+    # Placeholder for history; in full impl, store versions in JSON or separate table
+    return jsonify({'history': []})  # Enhance with actual versioning logic
+
+if __name__ == '__main__':
+    logger.info("Starting Flask app in debug mode.")
+    app.run(debug=True, host='0.0.0.0', port=5000)

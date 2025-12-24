@@ -1,0 +1,130 @@
+{% extends 'admin/master_custom.html' %}
+
+{% block admin_content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-people me-2"></i>{{ property.title }} - Investors</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('property.index_view') }}">Properties</a></li>
+                    <li class="breadcrumb-item active">Investors</li>
+                </ol>
+            </nav>
+        </div>
+        <a href="{{ url_for('property.edit_view', id=property.id) }}" class="btn btn-primary">
+            <i class="bi bi-pencil me-1"></i>Edit Property
+        </a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="btn-group" role="group">
+                <a href="{{ url_for('admin_property_funding', property_id=property.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-graph-up me-1"></i>Funding
+                </a>
+                <a href="{{ url_for('admin_property_investors', property_id=property.id) }}" class="btn btn-primary active">
+                    <i class="bi bi-people me-1"></i>Investors
+                </a>
+                <a href="{{ url_for('admin_property_documents', property_id=property.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-folder me-1"></i>Documents
+                </a>
+                <a href="{{ url_for('property.edit_view', id=property.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-gear me-1"></i>Settings
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h6 class="text-white-50">Total Investors</h6>
+                    <h2 class="mb-0">{{ investors|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Invested</h6>
+                    <h2 class="mb-0">${{ "{:,.2f}".format(investors|sum(attribute='amount') if investors else 0) }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted">Total Tickets Sold</h6>
+                    <h2 class="mb-0">{{ investors|sum(attribute='tickets') if investors else 0 }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Investor List</h5>
+        </div>
+        <div class="card-body">
+            {% if investors %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Investor</th>
+                            <th>Email</th>
+                            <th>Amount</th>
+                            <th>Tickets</th>
+                            <th>Share %</th>
+                            <th>Investment Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in investors %}
+                        {% set total_tickets = property.tickets_sold or 1 %}
+                        {% set share_pct = (item.tickets / total_tickets * 100) if total_tickets > 0 else 0 %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('admin_user_profile', user_id=item.user.id) }}" class="fw-bold">
+                                    {{ item.user.full_name }}
+                                </a>
+                            </td>
+                            <td>{{ item.user.email }}</td>
+                            <td><strong>${{ "{:,.2f}".format(item.amount) }}</strong></td>
+                            <td>{{ item.tickets }}</td>
+                            <td>{{ "%.2f"|format(share_pct) }}%</td>
+                            <td>{{ item.investment.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <a href="{{ url_for('admin_user_profile', user_id=item.user.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-person"></i>
+                                </a>
+                                <a href="{{ url_for('investment.details_view', id=item.investment.id) }}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-receipt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-people fs-1 text-muted"></i>
+                <h5 class="mt-3 text-muted">No Investors Yet</h5>
+                <p class="text-muted">This property has not received any completed investments yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="{{ url_for('property.index_view') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Properties
+        </a>
+    </div>
+</div>
+{% endblock %}

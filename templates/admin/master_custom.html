@@ -1,0 +1,333 @@
+{% extends 'admin/master.html' %}
+
+{% block head_css %}
+{{ super() }}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/admin-custom.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block brand %}
+<a class="navbar-brand" href="{{ admin_view.admin.url }}">
+    <i class="bi bi-building me-2"></i>PACT Admin
+</a>
+{% endblock %}
+
+{% block access_icon %}
+<i class="bi bi-person-circle"></i>
+{% endblock %}
+
+{% block body %}
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        <div class="col-auto admin-sidebar d-none d-lg-block" id="adminSidebar">
+            <nav class="py-3">
+                <div class="px-3 mb-3">
+                    <a href="{{ url_for('admin.index') }}" class="nav-link {% if request.endpoint == 'admin.index' %}active{% endif %}">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                </div>
+                
+                <div class="nav-category">User Management</div>
+                <a href="{{ url_for('user.index_view') }}" class="nav-link {% if 'user' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-people"></i> Users
+                </a>
+                <a href="{{ url_for('kyc.index_view') }}" class="nav-link {% if 'kyc' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-person-check"></i> KYC Applications
+                </a>
+                
+                <div class="nav-category">Property Management</div>
+                <a href="{{ url_for('property.index_view') }}" class="nav-link {% if 'property' in request.endpoint and 'propertydocument' not in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-building"></i> Properties
+                </a>
+                <a href="{{ url_for('spv.index_view') }}" class="nav-link {% if 'spv' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-diagram-3"></i> SPVs
+                </a>
+                <a href="{{ url_for('contracttemplate.index_view') }}" class="nav-link {% if 'contracttemplate' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-file-earmark-text"></i> Contract Templates
+                </a>
+                
+                <div class="nav-category">Transactions</div>
+                <a href="{{ url_for('investment.index_view') }}" class="nav-link {% if 'investment' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-wallet2"></i> Investments
+                </a>
+                <a href="{{ url_for('payment.index_view') }}" class="nav-link {% if 'payment' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-credit-card"></i> Payments
+                </a>
+                <a href="{{ url_for('refund.index_view') }}" class="nav-link {% if 'refund' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-arrow-counterclockwise"></i> Refunds
+                </a>
+                
+                <div class="nav-category">Documents</div>
+                <a href="{{ url_for('document.index_view') }}" class="nav-link {% if 'document' in request.endpoint and 'propertydocument' not in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-folder"></i> Documents
+                </a>
+                <a href="{{ url_for('fileattachment.index_view') }}" class="nav-link {% if 'fileattachment' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-paperclip"></i> File Manager
+                </a>
+                
+                <div class="nav-category">SPV Management</div>
+                <a href="{{ url_for('shareholder.index_view') }}" class="nav-link {% if 'shareholder' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-people-fill"></i> Shareholders
+                </a>
+                <a href="{{ url_for('distribution.index_view') }}" class="nav-link {% if 'distribution' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-cash-stack"></i> Distributions
+                </a>
+                
+                <div class="nav-category">Legal & Contracts</div>
+                <a href="{{ url_for('contractagreement.index_view') }}" class="nav-link {% if 'contractagreement' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-file-earmark-ruled"></i> Agreements
+                </a>
+                <a href="{{ url_for('legalappendix.index_view') }}" class="nav-link {% if 'legalappendix' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-journal-text"></i> Legal Appendices
+                </a>
+                <a href="{{ url_for('esignaturerequest.index_view') }}" class="nav-link {% if 'esignature' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-pen"></i> E-Signatures
+                </a>
+                
+                <div class="nav-category">
+                    Accounting
+                    <i class="bi bi-info-circle ms-1" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="right" data-bs-content="Manage financial records: Chart of Accounts defines your account structure, Journal Entries record transactions. Use Ledger Exports to export data." style="cursor: help; font-size: 0.75em;"></i>
+                </div>
+                <a href="{{ url_for('account.index_view') }}" class="nav-link {% if 'account' in request.endpoint and 'contract' not in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-calculator"></i> Chart of Accounts
+                    <i class="bi bi-info-circle ms-1 text-muted small" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="right" data-bs-content="Define account codes like 1100 (Cash), 2100 (Liabilities), 4100 (Revenue). Standard double-entry format." style="cursor: help;"></i>
+                </a>
+                <a href="{{ url_for('journalentry.index_view') }}" class="nav-link {% if 'journalentry' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-journal-bookmark"></i> Journal Entries
+                    <i class="bi bi-info-circle ms-1 text-muted small" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="right" data-bs-content="View all financial transactions. Each entry has debit and credit lines that must balance." style="cursor: help;"></i>
+                </a>
+                
+                <div class="nav-category">Settings</div>
+                <a href="{{ url_for('feesconfig.index_view') }}" class="nav-link {% if 'feesconfig' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-percent"></i> Fee Configuration
+                </a>
+                <a href="{{ url_for('performancewaterfall.index_view') }}" class="nav-link {% if 'performancewaterfall' in request.endpoint %}active{% endif %}">
+                    <i class="bi bi-bar-chart"></i> Performance Tiers
+                </a>
+                <a href="{{ url_for('admin_pages') }}" class="nav-link">
+                    <i class="bi bi-brush"></i> Website Builder
+                </a>
+                
+                <div class="border-top my-3"></div>
+                <a href="{{ url_for('index') }}" class="nav-link text-muted" target="_blank">
+                    <i class="bi bi-box-arrow-up-right"></i> View Website
+                </a>
+            </nav>
+        </div>
+        
+        <div class="col admin-main-content">
+            {% block admin_content %}
+            {{ super() }}
+            {% endblock %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    var sidebarToggle = document.getElementById('sidebarToggle');
+    var adminSidebar = document.getElementById('adminSidebar');
+    
+    if (sidebarToggle && adminSidebar) {
+        sidebarToggle.addEventListener('click', function() {
+            adminSidebar.classList.toggle('show');
+        });
+    }
+    
+    var fieldHelp = {
+        'title': 'The display name for this property. Make it descriptive and appealing to investors.',
+        'slug': 'URL-friendly identifier. Auto-generated from title if left blank. Used in property URLs.',
+        'description': 'Full detailed description of the property. Supports rich text formatting.',
+        'short_description': 'Brief summary shown in property listings. Keep it under 500 characters.',
+        'property_type': 'Category of property (e.g., Residential, Commercial, Mixed-Use).',
+        'address': 'Full street address of the property.',
+        'city': 'City where the property is located.',
+        'state': 'State or province of the property.',
+        'country': 'Country where the property is located.',
+        'postal_code': 'ZIP or postal code for the property location.',
+        'latitude': 'Geographic latitude coordinate for map display.',
+        'longitude': 'Geographic longitude coordinate for map display.',
+        'funding_target': 'Total amount to be raised for this property investment.',
+        'current_funding': 'Amount already raised. Updated automatically when payments are confirmed.',
+        'ticket_price': 'Price per investment ticket. Investors buy tickets in multiples of this amount.',
+        'min_investment': 'Minimum investment amount allowed per investor.',
+        'max_investment': 'Maximum investment amount allowed per investor.',
+        'total_tickets': 'Total number of tickets available for this property.',
+        'tickets_sold': 'Number of tickets sold. Updated automatically.',
+        'expected_roi': 'Projected return on investment percentage.',
+        'expected_rental_yield': 'Expected annual rental yield percentage.',
+        'investment_term_months': 'Planned investment period in months.',
+        'status': 'Property lifecycle status (Draft, Published, Funding, Funded, Closed).',
+        'featured_image_url': 'Main hero image URL for the property.',
+        'gallery_images': 'Additional property images. Enter one URL per line.',
+        'documents_list': 'Related documents for investors. Enter one URL per line.',
+        'content_blocks': 'Custom content sections for the property page.',
+        'extra_fields': 'Additional custom fields in JSON format.',
+        'payment_link': 'External payment processor link for this property.',
+        'documents_requested': 'List of documents required from investors.',
+        'funding_start_date': 'Date when funding period begins.',
+        'funding_end_date': 'Date when funding period ends.',
+        'funding_duration_days': 'Number of days the funding round will be open.',
+        'published_at': 'Date and time when the property was published.',
+        'email': 'User\'s email address. Used for login and notifications.',
+        'first_name': 'User\'s first/given name.',
+        'last_name': 'User\'s last/family name.',
+        'phone': 'User\'s phone number for contact purposes.',
+        'role': 'User permission level (Investor, Admin, Super Admin).',
+        'is_active': 'Whether the user account is active and can log in.',
+        'email_verified': 'Whether the user has confirmed their email address.',
+        'date_of_birth': 'User\'s date of birth for KYC verification.',
+        'nationality': 'User\'s nationality for compliance purposes.',
+        'country_of_residence': 'Country where user currently resides.',
+        'address_line1': 'Primary address line.',
+        'address_line2': 'Secondary address line (apartment, suite, etc.).',
+        'id_type': 'Type of identification document (Passport, ID Card, etc.).',
+        'id_number': 'Official identification document number.',
+        'id_document_url': 'URL to uploaded ID document image.',
+        'proof_of_address_url': 'URL to uploaded proof of address document.',
+        'selfie_url': 'URL to uploaded selfie for verification.',
+        'accredited_investor': 'Whether investor meets accredited investor criteria.',
+        'risk_acknowledgement': 'Whether investor has acknowledged investment risks.',
+        'terms_accepted': 'Whether user has accepted terms and conditions.',
+        'rejection_reason': 'Reason provided when KYC application is rejected.',
+        'name': 'Display name for this item.',
+        'registration_number': 'Official registration or incorporation number.',
+        'jurisdiction': 'Legal jurisdiction where entity is registered.',
+        'incorporation_date': 'Date when entity was legally incorporated.',
+        'total_shares': 'Total number of shares in the SPV.',
+        'share_price': 'Price per share in the SPV.',
+        'total_share_capital': 'Total capital represented by all shares.',
+        'bank_account_info': 'SPV bank account details in JSON format.',
+        'reference_number': 'Unique reference number for this transaction.',
+        'tickets_purchased': 'Number of investment tickets purchased.',
+        'amount': 'Monetary amount for this transaction.',
+        'platform_fee': 'Fee charged by the platform.',
+        'net_amount': 'Amount after fees have been deducted.',
+        'contract_signed_at': 'Date and time when contract was signed.',
+        'esign_envelope_id': 'E-signature service envelope identifier.',
+        'payment_due_date': 'Deadline for payment to be received.',
+        'notes': 'Internal notes and comments.',
+        'fee_type': 'Type of fee (e.g., platform_fee, processing_fee).',
+        'rate': 'Fee rate value.',
+        'is_percentage': 'Whether rate is a percentage or fixed amount.',
+        'min_amount': 'Minimum fee amount.',
+        'max_amount': 'Maximum fee amount.',
+        'effective_date': 'Date when this fee configuration becomes effective.',
+        'is_active': 'Whether this configuration is currently active.',
+        'tier_name': 'Name for this performance tier.',
+        'tier_order': 'Order/priority of this tier (lower = processed first).',
+        'hurdle_rate': 'Required return rate before this tier applies.',
+        'catch_up_rate': 'Catch-up rate for GP after hurdle is met.',
+        'carried_interest': 'GP share of profits above hurdle.',
+        'investor_share': 'LP (investor) share of profits in this tier.',
+        'gp_share': 'GP (manager) share of profits in this tier.',
+        'template_content': 'Contract template text with merge field placeholders.',
+        'fillable_fields': 'Fields that can be auto-filled in the contract.',
+        'autofill_rules': 'Rules for automatic field population.',
+        'esign_template_id': 'E-signature service template identifier.',
+        'is_default': 'Whether this is the default template.',
+        'version': 'Template version number.',
+        'agreement_type': 'Type of legal agreement.',
+        'appendix_type': 'Type of legal appendix.',
+        'content': 'Full text content.',
+        'document_type': 'Category of document.',
+        'file_url': 'URL where the file is stored.',
+        'file_size': 'Size of the file in bytes.',
+        'file_type': 'MIME type or file extension.',
+        'is_signed': 'Whether document has been signed.',
+        'signed_at': 'Date and time of signature.',
+        'is_public': 'Whether document is publicly accessible.',
+        'account_code': 'Unique code for this account (e.g., 1000, 2100).',
+        'account_name': 'Descriptive name for the account.',
+        'account_type': 'Type of account (Asset, Liability, Equity, Revenue, Expense).',
+        'parent_account_code': 'Code of parent account for hierarchy.',
+        'distribution_type': 'Type of distribution (Rental, Sale, Dividend, Other).',
+        'total_amount': 'Total amount being distributed.',
+        'distribution_date': 'Date of the distribution.',
+        'shares_owned': 'Number of shares owned by this shareholder.',
+        'share_percentage': 'Percentage of total shares owned.',
+        'share_certificate_url': 'URL to share certificate document.',
+        'certificate_number': 'Unique certificate number.',
+        'issue_date': 'Date certificate was issued.',
+        'currency': 'Currency code (USD, EUR, GBP, etc.).',
+        'payment_method': 'Method of payment (Card, Bank Transfer, etc.).',
+        'stripe_payment_intent_id': 'Stripe payment intent identifier.',
+        'stripe_checkout_session_id': 'Stripe checkout session identifier.',
+        'receipt_url': 'URL to payment receipt.',
+        'failure_reason': 'Reason if payment failed.',
+        'stripe_refund_id': 'Stripe refund identifier.',
+        'refund_type': 'Type of refund (Full, Partial).',
+        'balance': 'Current wallet balance.',
+        'pending_balance': 'Balance pending processing.',
+        'total_invested': 'Total amount invested through this wallet.',
+        'total_returns': 'Total returns received to this wallet.'
+    };
+    
+    var labels = document.querySelectorAll('form label, .control-label');
+    labels.forEach(function(label) {
+        var forAttr = label.getAttribute('for');
+        var labelText = label.textContent.trim().toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
+        
+        var fieldId = null;
+        if (forAttr) {
+            fieldId = forAttr.replace(/^(s2id_)?/, '').split('-').pop();
+        }
+        
+        var helpText = fieldHelp[fieldId] || fieldHelp[labelText];
+        
+        if (helpText && !label.querySelector('.field-info-icon')) {
+            var infoIcon = document.createElement('i');
+            infoIcon.className = 'bi bi-info-circle field-info-icon ms-1';
+            infoIcon.setAttribute('data-bs-toggle', 'popover');
+            infoIcon.setAttribute('data-bs-trigger', 'hover focus');
+            infoIcon.setAttribute('data-bs-placement', 'right');
+            infoIcon.setAttribute('data-bs-content', helpText);
+            infoIcon.setAttribute('tabindex', '0');
+            infoIcon.style.cursor = 'help';
+            infoIcon.style.color = '#6c757d';
+            infoIcon.style.fontSize = '0.85em';
+            label.appendChild(infoIcon);
+        }
+    });
+    
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'));
+    popoverTriggerList.map(function (popoverTriggerEl) {
+        return new bootstrap.Popover(popoverTriggerEl, {
+            container: 'body',
+            html: false
+        });
+    });
+});
+
+function confirmAction(message, callback) {
+    if (confirm(message)) {
+        callback();
+    }
+}
+</script>
+
+<style>
+.field-info-icon {
+    transition: color 0.2s ease;
+}
+.field-info-icon:hover {
+    color: #0d6efd !important;
+}
+.popover {
+    max-width: 300px;
+}
+.popover-body {
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+</style>
+{% endblock %}

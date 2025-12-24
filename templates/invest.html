@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Invest in {{ property.title }} - PACT{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ url_for('properties_list') }}">Properties</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('property_detail', slug=property.slug) }}">{{ property.title }}</a></li>
+                    <li class="breadcrumb-item active">Invest</li>
+                </ol>
+            </nav>
+            
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-wallet2 me-2"></i>Invest in {{ property.title }}</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <img src="{{ property.featured_image_url or 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=400' }}" 
+                                 class="img-fluid rounded" alt="{{ property.title }}">
+                        </div>
+                        <div class="col-md-6">
+                            <h5>{{ property.title }}</h5>
+                            <p class="text-muted small">{{ property.city }}{% if property.country %}, {{ property.country }}{% endif %}</p>
+                            
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Funding Progress</span>
+                                    <span>{{ ((property.current_funding or 0) / property.funding_target * 100) | round(1) }}%</span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar bg-success" style="width: {{ ((property.current_funding or 0) / property.funding_target * 100) | round(1) }}%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="row text-center">
+                                <div class="col-4">
+                                    <div class="text-muted small">Ticket Price</div>
+                                    <div class="fw-bold">${{ "{:,.0f}".format(property.ticket_price) }}</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="text-muted small">Expected ROI</div>
+                                    <div class="fw-bold text-success">{{ property.expected_roi or '10' }}%</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="text-muted small">Available</div>
+                                    <div class="fw-bold">{{ (property.total_tickets or 100) - (property.tickets_sold or 0) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <form method="POST" id="investForm">
+                        <div class="mb-4">
+                            <label for="tickets" class="form-label">Number of Tickets</label>
+                            <div class="input-group input-group-lg">
+                                <button type="button" class="btn btn-outline-secondary" onclick="changeTickets(-1)">
+                                    <i class="bi bi-dash"></i>
+                                </button>
+                                <input type="number" class="form-control text-center" id="tickets" name="tickets" 
+                                       value="1" min="1" max="{{ (property.total_tickets or 100) - (property.tickets_sold or 0) }}"
+                                       onchange="updateTotal()">
+                                <button type="button" class="btn btn-outline-secondary" onclick="changeTickets(1)">
+                                    <i class="bi bi-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="card bg-light mb-4">
+                            <div class="card-body">
+                                <h5 class="mb-3">Investment Summary</h5>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Tickets</span>
+                                    <span id="ticketCount">1</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Price per Ticket</span>
+                                    <span>${{ "{:,.2f}".format(property.ticket_price) }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Platform Fee ({{ (platform_fee_rate * 100)|round(1) }}%)</span>
+                                    <span id="platformFee">$0.00</span>
+                                </div>
+                                <hr>
+                                <div class="d-flex justify-content-between fw-bold fs-5">
+                                    <span>Total Investment</span>
+                                    <span id="totalAmount">${{ "{:,.2f}".format(property.ticket_price) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-arrow-right me-2"></i>Continue to Contract Review
+                            </button>
+                            <a href="{{ url_for('property_detail', slug=property.slug) }}" class="btn btn-outline-secondary">
+                                Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const ticketPrice = {{ property.ticket_price }};
+const maxTickets = {{ (property.total_tickets or 100) - (property.tickets_sold or 0) }};
+const platformFeeRate = {{ platform_fee_rate }};
+
+function changeTickets(delta) {
+    const input = document.getElementById('tickets');
+    let value = parseInt(input.value) + delta;
+    value = Math.max(1, Math.min(value, maxTickets));
+    input.value = value;
+    updateTotal();
+}
+
+function updateTotal() {
+    const tickets = parseInt(document.getElementById('tickets').value) || 1;
+    const subtotal = tickets * ticketPrice;
+    const fee = subtotal * platformFeeRate;
+    const total = subtotal + fee;
+    
+    document.getElementById('ticketCount').textContent = tickets;
+    document.getElementById('platformFee').textContent = '$' + fee.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    document.getElementById('totalAmount').textContent = '$' + total.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+}
+
+updateTotal();
+</script>
+{% endblock %}

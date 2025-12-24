@@ -1,0 +1,183 @@
+{% extends 'admin/master_custom.html' %}
+
+{% block admin_content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-graph-up me-2"></i>{{ property.title }} - Funding</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}">Dashboard</a></li>
+                    <li class="breadcrumb-item"><a href="{{ url_for('property.index_view') }}">Properties</a></li>
+                    <li class="breadcrumb-item active">Funding</li>
+                </ol>
+            </nav>
+        </div>
+        <a href="{{ url_for('property.edit_view', id=property.id) }}" class="btn btn-primary">
+            <i class="bi bi-pencil me-1"></i>Edit Property
+        </a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="btn-group" role="group">
+                <a href="{{ url_for('admin_property_funding', property_id=property.id) }}" class="btn btn-primary active">
+                    <i class="bi bi-graph-up me-1"></i>Funding
+                </a>
+                <a href="{{ url_for('admin_property_investors', property_id=property.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-people me-1"></i>Investors
+                </a>
+                <a href="{{ url_for('admin_property_documents', property_id=property.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-folder me-1"></i>Documents
+                </a>
+                <a href="{{ url_for('property.edit_view', id=property.id) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-gear me-1"></i>Settings
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Funding Progress</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row align-items-center mb-4">
+                        <div class="col">
+                            <div class="progress" style="height: 30px;">
+                                <div class="progress-bar bg-{{ 'success' if funding_progress >= 100 else 'primary' if funding_progress >= 50 else 'warning' }}" 
+                                     role="progressbar" 
+                                     style="width: {{ min(funding_progress, 100) }}%">
+                                    {{ "%.1f"|format(funding_progress) }}%
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <h4 class="text-primary">${{ "{:,.2f}".format(property.current_funding or 0) }}</h4>
+                            <p class="text-muted mb-0">Current Funding</p>
+                        </div>
+                        <div class="col-4">
+                            <h4>${{ "{:,.2f}".format(property.funding_target or 0) }}</h4>
+                            <p class="text-muted mb-0">Target</p>
+                        </div>
+                        <div class="col-4">
+                            <h4 class="text-{{ 'success' if funding_progress >= 100 else 'warning' }}">
+                                ${{ "{:,.2f}".format((property.funding_target or 0) - (property.current_funding or 0)) }}
+                            </h4>
+                            <p class="text-muted mb-0">Remaining</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0">Ticket Summary</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless mb-0">
+                        <tr>
+                            <td class="text-muted">Ticket Price</td>
+                            <td class="text-end"><strong>${{ "{:,.2f}".format(property.ticket_price or 0) }}</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Total Tickets</td>
+                            <td class="text-end">{{ property.total_tickets or 0 }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Tickets Sold</td>
+                            <td class="text-end text-success">{{ property.tickets_sold or 0 }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Available</td>
+                            <td class="text-end text-warning">{{ (property.total_tickets or 0) - (property.tickets_sold or 0) }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Investment History</h5>
+            <span class="badge bg-primary">{{ investments|length }} investments</span>
+        </div>
+        <div class="card-body">
+            {% if investments %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Investor</th>
+                            <th>Amount</th>
+                            <th>Tickets</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in investments %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('investment.details_view', id=inv.id) }}" class="fw-bold">
+                                    {{ inv.reference_number }}
+                                </a>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin_user_profile', user_id=inv.investor_id) }}">
+                                    {{ inv.investor.full_name }}
+                                </a>
+                            </td>
+                            <td><strong>${{ "{:,.2f}".format(inv.amount) }}</strong></td>
+                            <td>{{ inv.tickets_purchased }}</td>
+                            <td>
+                                {% set status_colors = {
+                                    'pending': 'warning',
+                                    'contract_sent': 'info',
+                                    'contract_signed': 'primary',
+                                    'payment_pending': 'secondary',
+                                    'payment_received': 'success',
+                                    'completed': 'success',
+                                    'cancelled': 'danger',
+                                    'refunded': 'dark'
+                                } %}
+                                <span class="badge bg-{{ status_colors.get(inv.status.value, 'secondary') }}">
+                                    {{ inv.status.value.replace('_', ' ').title() }}
+                                </span>
+                            </td>
+                            <td>{{ inv.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <a href="{{ url_for('investment.details_view', id=inv.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-wallet2 fs-1 text-muted"></i>
+                <h5 class="mt-3 text-muted">No Investments Yet</h5>
+                <p class="text-muted">This property has not received any investments yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a href="{{ url_for('property.index_view') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Properties
+        </a>
+    </div>
+</div>
+{% endblock %}

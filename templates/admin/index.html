@@ -1,0 +1,236 @@
+{% extends 'admin/master_custom.html' %}
+
+{% block admin_content %}
+<div class="mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Dashboard</h1>
+    <p class="text-muted">Welcome to the PACT Admin Panel</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="stat-icon bg-primary bg-opacity-10 text-primary">
+                        <i class="bi bi-people"></i>
+                    </div>
+                </div>
+                <div class="stat-value">{{ stats.total_users }}</div>
+                <div class="stat-label">Total Users</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="stat-icon bg-success bg-opacity-10 text-success">
+                        <i class="bi bi-building"></i>
+                    </div>
+                </div>
+                <div class="stat-value">{{ stats.total_properties }}</div>
+                <div class="stat-label">Properties</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="stat-icon bg-info bg-opacity-10 text-info">
+                        <i class="bi bi-wallet2"></i>
+                    </div>
+                </div>
+                <div class="stat-value">{{ stats.total_investments }}</div>
+                <div class="stat-label">Investments</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="stat-icon bg-warning bg-opacity-10 text-warning">
+                        <i class="bi bi-person-check"></i>
+                    </div>
+                </div>
+                <div class="stat-value">{{ stats.pending_kyc }}</div>
+                <div class="stat-label">Pending KYC</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="stat-icon bg-dark bg-opacity-10 text-dark">
+                        <i class="bi bi-currency-dollar"></i>
+                    </div>
+                </div>
+                <div class="stat-value">${{ "{:,.0f}".format(stats.total_funding) }}</div>
+                <div class="stat-label">Total Funding</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4 col-xl-2">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-2">
+                    <div class="stat-icon bg-secondary bg-opacity-10 text-secondary">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </div>
+                </div>
+                <div class="stat-value">{{ stats.active_properties }}</div>
+                <div class="stat-label">Active Properties</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Quick Actions</h5>
+                <span class="tooltip-icon" data-bs-toggle="tooltip" title="Common administrative tasks">
+                    <i class="bi bi-question"></i>
+                </span>
+            </div>
+            <div class="card-body">
+                <a href="{{ url_for('admin_pages') }}" class="quick-action-btn">
+                    <i class="bg-primary text-white"><i class="bi bi-brush"></i></i>
+                    <div>
+                        <div class="fw-semibold">Website Builder</div>
+                        <small class="text-muted">Edit pages and content</small>
+                    </div>
+                </a>
+                <a href="{{ url_for('property.create_view') }}" class="quick-action-btn">
+                    <i class="bg-success text-white"><i class="bi bi-plus-lg"></i></i>
+                    <div>
+                        <div class="fw-semibold">Add New Property</div>
+                        <small class="text-muted">Create a new investment listing</small>
+                    </div>
+                </a>
+                <a href="{{ url_for('kyc.index_view') }}" class="quick-action-btn">
+                    <i class="bg-warning text-dark"><i class="bi bi-person-check"></i></i>
+                    <div>
+                        <div class="fw-semibold">Review KYC Applications</div>
+                        <small class="text-muted">{{ stats.pending_kyc }} pending reviews</small>
+                    </div>
+                </a>
+                <a href="{{ url_for('investment.index_view') }}" class="quick-action-btn">
+                    <i class="bg-info text-white"><i class="bi bi-cash"></i></i>
+                    <div>
+                        <div class="fw-semibold">Manage Investments</div>
+                        <small class="text-muted">View and process investments</small>
+                    </div>
+                </a>
+                <a href="{{ url_for('esignaturerequest.index_view') }}" class="quick-action-btn">
+                    <i class="bg-secondary text-white"><i class="bi bi-pen"></i></i>
+                    <div>
+                        <div class="fw-semibold">E-Signature Requests</div>
+                        <small class="text-muted">Track contract signatures</small>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">System Status</h5>
+                <span class="tooltip-icon" data-bs-toggle="tooltip" title="Status of connected services">
+                    <i class="bi bi-question"></i>
+                </span>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-database me-2 text-muted"></i>
+                            Database
+                        </div>
+                        <span class="badge bg-success">Connected</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-credit-card me-2 text-muted"></i>
+                            Payment Gateway
+                        </div>
+                        <span class="badge bg-warning text-dark">Configure Stripe</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-pen me-2 text-muted"></i>
+                            E-Signature
+                        </div>
+                        <span class="badge bg-secondary">Manual Mode</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-journal-text me-2 text-muted"></i>
+                            Ledger Sync
+                        </div>
+                        <span class="badge bg-success">Active</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-cloud-upload me-2 text-muted"></i>
+                            File Storage
+                        </div>
+                        <span class="badge bg-success">Connected</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-2">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">API Reference</h5>
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#apiEndpoints">
+                    <i class="bi bi-chevron-down"></i>
+                </button>
+            </div>
+            <div id="apiEndpoints" class="collapse">
+                <div class="card-body">
+                    <p class="text-muted mb-3">Use these endpoints to manage the platform programmatically:</p>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-uppercase text-muted small fw-bold mb-2">Properties</h6>
+                            <ul class="list-unstyled mb-4">
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/properties</code> <span class="text-muted">- Create listing</span></li>
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/properties/{id}/publish</code> <span class="text-muted">- Publish</span></li>
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/properties/{id}/start-funding</code> <span class="text-muted">- Start funding</span></li>
+                            </ul>
+                            <h6 class="text-uppercase text-muted small fw-bold mb-2">Investments</h6>
+                            <ul class="list-unstyled mb-4">
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/investments/{id}/confirm-payment</code> <span class="text-muted">- Confirm</span></li>
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/investments/{id}/refund</code> <span class="text-muted">- Refund</span></li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-uppercase text-muted small fw-bold mb-2">SPV & Distribution</h6>
+                            <ul class="list-unstyled mb-4">
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/spv/{id}/issue-shares</code> <span class="text-muted">- Issue shares</span></li>
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/distributions</code> <span class="text-muted">- Create distribution</span></li>
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/distributions/{id}/process</code> <span class="text-muted">- Process</span></li>
+                            </ul>
+                            <h6 class="text-uppercase text-muted small fw-bold mb-2">KYC & Reports</h6>
+                            <ul class="list-unstyled">
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/kyc/{id}/approve</code> <span class="text-muted">- Approve KYC</span></li>
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">POST /api/kyc/{id}/reject</code> <span class="text-muted">- Reject KYC</span></li>
+                                <li class="mb-2"><code class="bg-light px-2 py-1 rounded">GET /api/metrics</code> <span class="text-muted">- Get metrics</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Page: {{ page.title }} - PACT Website Builder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://unpkg.com/grapesjs/dist/css/grapes.min.css" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body, html { height: 100%; margin: 0; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        
+        .editor-header {
+            background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%);
+            color: white;
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 50px;
+            z-index: 100;
+        }
+        .editor-header h1 { font-size: 1rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+        .page-info { display: flex; align-items: center; gap: 12px; }
+        .status-badge { font-size: 0.7rem; padding: 3px 8px; border-radius: 10px; }
+        .btn-editor { padding: 5px 12px; font-size: 0.8rem; border-radius: 5px; }
+        .save-indicator { font-size: 0.8rem; margin-right: 12px; opacity: 0.9; }
+        
+        .editor-main { display: flex; height: calc(100vh - 50px); }
+        
+        .sidebar-left {
+            width: 280px;
+            background: #1e293b;
+            color: #e2e8f0;
+            overflow-y: auto;
+            border-right: 1px solid #334155;
+        }
+        .sidebar-section { border-bottom: 1px solid #334155; }
+        .sidebar-header {
+            padding: 12px 15px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #0f172a;
+        }
+        .sidebar-header:hover { background: #1e293b; }
+        .sidebar-content { padding: 10px; display: none; }
+        .sidebar-content.active { display: block; }
+        
+        .block-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .block-item {
+            background: #334155;
+            border: 1px solid #475569;
+            border-radius: 6px;
+            padding: 10px 8px;
+            text-align: center;
+            cursor: grab;
+            transition: all 0.2s;
+            font-size: 0.75rem;
+        }
+        .block-item:hover { background: #475569; border-color: #3b82f6; transform: translateY(-1px); }
+        .block-item i { font-size: 1.2rem; display: block; margin-bottom: 5px; color: #60a5fa; }
+        .block-item.full-width { grid-column: span 2; }
+        
+        .editor-canvas { flex: 1; background: #f1f5f9; overflow: hidden; }
+        #gjs { height: 100%; border: none; }
+        
+        .sidebar-right {
+            width: 260px;
+            background: #1e293b;
+            color: #e2e8f0;
+            overflow-y: auto;
+            border-left: 1px solid #334155;
+        }
+        
+        .gjs-one-bg { background-color: #1e293b !important; }
+        .gjs-two-color { color: #e2e8f0 !important; }
+        .gjs-three-bg { background-color: #334155 !important; }
+        .gjs-four-color, .gjs-four-color-h:hover { color: #60a5fa !important; }
+        .gjs-pn-panel { padding: 0; }
+        .gjs-pn-views-container { padding: 10px; }
+        .gjs-sm-sector .gjs-sm-sector-title { padding: 8px 12px; font-size: 0.75rem; }
+        .gjs-sm-properties { padding: 8px; }
+        .gjs-sm-property { margin-bottom: 8px; }
+        .gjs-field { background: #334155; border-color: #475569; }
+        .gjs-field input { color: #e2e8f0; }
+        
+        .settings-form { padding: 15px; }
+        .settings-form label { font-size: 0.75rem; color: #94a3b8; margin-bottom: 4px; display: block; }
+        .settings-form input, .settings-form select, .settings-form textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #475569;
+            border-radius: 5px;
+            background: #334155;
+            color: #e2e8f0;
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+        }
+        .settings-form input:focus, .settings-form select:focus, .settings-form textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        
+        .color-picker-row { display: flex; gap: 8px; margin-bottom: 12px; }
+        .color-picker-item { flex: 1; text-align: center; }
+        .color-picker-item input[type="color"] {
+            width: 100%;
+            height: 35px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            padding: 0;
+        }
+        .color-picker-item span { font-size: 0.65rem; color: #94a3b8; }
+        
+        .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+        .theme-item {
+            height: 40px;
+            border-radius: 5px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .theme-item:hover, .theme-item.active { border-color: #3b82f6; transform: scale(1.05); }
+        
+        .nav-item-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            background: #334155;
+            border-radius: 5px;
+            margin-bottom: 8px;
+        }
+        .nav-item-row input { flex: 1; margin-bottom: 0; }
+        .nav-item-row button { padding: 4px 8px; font-size: 0.75rem; }
+        
+        .btn-add-nav {
+            width: 100%;
+            padding: 8px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .btn-add-nav:hover { background: #2563eb; }
+        
+        .pages-list { max-height: 200px; overflow-y: auto; }
+        .page-link-item {
+            padding: 8px 12px;
+            background: #334155;
+            border-radius: 5px;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+        }
+        .page-link-item a { color: #60a5fa; text-decoration: none; }
+        .page-link-item .badge { font-size: 0.65rem; }
+        
+        .integration-card {
+            background: #334155;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .integration-card h6 { font-size: 0.85rem; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .integration-card p { font-size: 0.75rem; color: #94a3b8; margin-bottom: 8px; }
+        .integration-card button { font-size: 0.75rem; padding: 5px 10px; }
+        
+        .quick-actions { padding: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+        .quick-action-btn {
+            flex: 1 1 calc(50% - 3px);
+            padding: 8px;
+            background: #334155;
+            border: 1px solid #475569;
+            border-radius: 5px;
+            color: #e2e8f0;
+            font-size: 0.7rem;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .quick-action-btn:hover { background: #475569; border-color: #3b82f6; }
+        .quick-action-btn i { display: block; font-size: 1rem; margin-bottom: 3px; }
+    </style>
+</head>
+<body>
+    <div class="editor-header">
+        <div class="page-info">
+            <a href="{{ url_for('admin_pages') }}" class="btn btn-outline-light btn-sm" title="Back to Pages">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <h1>
+                <i class="bi bi-brush"></i>
+                <span id="page-title">{{ page.title }}</span>
+            </h1>
+            <span class="status-badge {{ 'bg-success' if page.is_published else 'bg-warning text-dark' }}" id="status-badge">
+                {{ 'Live' if page.is_published else 'Draft' }}
+            </span>
+        </div>
+        <div class="d-flex align-items-center">
+            <span class="save-indicator" id="save-status"><i class="bi bi-check-circle"></i> Saved</span>
+            <button class="btn btn-outline-light btn-editor me-2" onclick="openSiteSettings()" title="Site Settings">
+                <i class="bi bi-gear"></i>
+            </button>
+            <button class="btn btn-outline-light btn-editor me-2" onclick="previewPage()" title="Preview">
+                <i class="bi bi-eye"></i> Preview
+            </button>
+            <button class="btn btn-light btn-editor me-2" onclick="savePage()">
+                <i class="bi bi-save"></i> Save
+            </button>
+            <button class="btn {{ 'btn-warning' if page.is_published else 'btn-success' }} btn-editor" id="publish-btn" onclick="togglePublish()">
+                <i class="bi {{ 'bi-eye-slash' if page.is_published else 'bi-globe' }}"></i>
+                <span>{{ 'Unpublish' if page.is_published else 'Publish' }}</span>
+            </button>
+        </div>
+    </div>
+    
+    <div class="editor-main">
+        <div class="sidebar-left">
+            <div class="sidebar-section">
+                <div class="sidebar-header" onclick="toggleSection(this)">
+                    <span><i class="bi bi-grid-3x3-gap me-2"></i>Layout</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="sidebar-content active">
+                    <div class="block-grid" id="layout-blocks"></div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-header" onclick="toggleSection(this)">
+                    <span><i class="bi bi-fonts me-2"></i>Text & Media</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="sidebar-content">
+                    <div class="block-grid" id="text-blocks"></div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-header" onclick="toggleSection(this)">
+                    <span><i class="bi bi-link-45deg me-2"></i>Buttons & Links</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="sidebar-content">
+                    <div class="block-grid" id="button-blocks"></div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-header" onclick="toggleSection(this)">
+                    <span><i class="bi bi-window me-2"></i>Navigation & Footer</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="sidebar-content">
+                    <div class="block-grid" id="nav-blocks"></div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-header" onclick="toggleSection(this)">
+                    <span><i class="bi bi-columns-gap me-2"></i>Sections</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="sidebar-content">
+                    <div class="block-grid" id="section-blocks"></div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-header" onclick="toggleSection(this)">
+                    <span><i class="bi bi-ui-checks me-2"></i>Forms</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="sidebar-content">
+                    <div class="block-grid" id="form-blocks"></div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-header" onclick="toggleSection(this)">
+                    <span><i class="bi bi-credit-card me-2"></i>Payments & Integrations</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="sidebar-content">
+                    <div class="block-grid" id="integration-blocks"></div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-header" onclick="toggleSection(this)">
+                    <span><i class="bi bi-share me-2"></i>Social & Embeds</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="sidebar-content">
+                    <div class="block-grid" id="social-blocks"></div>
+                </div>
+            </div>
+            
+            <div class="sidebar-section">
+                <div class="sidebar-header" onclick="toggleSection(this)">
+                    <span><i class="bi bi-lightning me-2"></i>Quick Actions</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+                <div class="sidebar-content">
+                    <div class="quick-actions">
+                        <button class="quick-action-btn" onclick="addNewPage()">
+                            <i class="bi bi-file-plus"></i>New Page
+                        </button>
+                        <button class="quick-action-btn" onclick="viewAllPages()">
+                            <i class="bi bi-files"></i>All Pages
+                        </button>
+                        <button class="quick-action-btn" onclick="openSiteSettings()">
+                            <i class="bi bi-palette"></i>Theme
+                        </button>
+                        <button class="quick-action-btn" onclick="manageNavigation()">
+                            <i class="bi bi-list"></i>Navigation
+                        </button>
+                        <button class="quick-action-btn" onclick="viewFormSubmissions()">
+                            <i class="bi bi-envelope"></i>Forms
+                        </button>
+                        <button class="quick-action-btn" onclick="openAssetManager()">
+                            <i class="bi bi-images"></i>Assets
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="editor-canvas">
+            <div id="gjs"></div>
+        </div>
+        
+        <div class="sidebar-right">
+            <div id="style-manager"></div>
+            <div id="trait-manager"></div>
+            <div id="layer-manager"></div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="siteSettingsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" style="background: #1e293b; color: #e2e8f0;">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="bi bi-gear me-2"></i>Site Settings</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <ul class="nav nav-tabs" id="settingsTabs">
+                        <li class="nav-item">
+                            <a class="nav-link active" data-bs-toggle="tab" href="#themeTab">Theme</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#navigationTab">Navigation</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#footerTab">Footer</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#seoTab">SEO</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#integrationsTab">Integrations</a>
+                        </li>
+                    </ul>
+                    <div class="tab-content pt-3">
+                        <div class="tab-pane fade show active" id="themeTab">
+                            <div class="settings-form">
+                                <label>Color Theme</label>
+                                <div class="theme-grid">
+                                    <div class="theme-item active" style="background: linear-gradient(135deg, #1a365d, #2c5282);" onclick="selectTheme('professional')" title="Professional"></div>
+                                    <div class="theme-item" style="background: linear-gradient(135deg, #065f46, #047857);" onclick="selectTheme('nature')" title="Nature"></div>
+                                    <div class="theme-item" style="background: linear-gradient(135deg, #7c3aed, #a855f7);" onclick="selectTheme('creative')" title="Creative"></div>
+                                    <div class="theme-item" style="background: linear-gradient(135deg, #dc2626, #f97316);" onclick="selectTheme('bold')" title="Bold"></div>
+                                    <div class="theme-item" style="background: linear-gradient(135deg, #0891b2, #06b6d4);" onclick="selectTheme('ocean')" title="Ocean"></div>
+                                    <div class="theme-item" style="background: linear-gradient(135deg, #374151, #6b7280);" onclick="selectTheme('minimal')" title="Minimal"></div>
+                                </div>
+                                
+                                <label>Custom Colors</label>
+                                <div class="color-picker-row">
+                                    <div class="color-picker-item">
+                                        <input type="color" id="primaryColor" value="#1a365d">
+                                        <span>Primary</span>
+                                    </div>
+                                    <div class="color-picker-item">
+                                        <input type="color" id="secondaryColor" value="#2c5282">
+                                        <span>Secondary</span>
+                                    </div>
+                                    <div class="color-picker-item">
+                                        <input type="color" id="accentColor" value="#3182ce">
+                                        <span>Accent</span>
+                                    </div>
+                                    <div class="color-picker-item">
+                                        <input type="color" id="textColor" value="#1a202c">
+                                        <span>Text</span>
+                                    </div>
+                                </div>
+                                
+                                <label>Font Family</label>
+                                <select id="fontFamily">
+                                    <option value="'Inter', sans-serif">Inter (Modern)</option>
+                                    <option value="'Roboto', sans-serif">Roboto (Clean)</option>
+                                    <option value="'Playfair Display', serif">Playfair (Elegant)</option>
+                                    <option value="'Montserrat', sans-serif">Montserrat (Bold)</option>
+                                    <option value="'Open Sans', sans-serif">Open Sans (Readable)</option>
+                                    <option value="'Lato', sans-serif">Lato (Friendly)</option>
+                                </select>
+                                
+                                <label>Heading Font</label>
+                                <select id="headingFont">
+                                    <option value="inherit">Same as body</option>
+                                    <option value="'Playfair Display', serif">Playfair Display</option>
+                                    <option value="'Poppins', sans-serif">Poppins</option>
+                                    <option value="'Raleway', sans-serif">Raleway</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="navigationTab">
+                            <div class="settings-form">
+                                <label>Navigation Items</label>
+                                <div id="navItemsList">
+                                    <div class="nav-item-row">
+                                        <input type="text" placeholder="Label" value="Home">
+                                        <input type="text" placeholder="Link" value="/">
+                                        <button class="btn btn-sm btn-outline-danger" onclick="removeNavItem(this)"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                    <div class="nav-item-row">
+                                        <input type="text" placeholder="Label" value="Properties">
+                                        <input type="text" placeholder="Link" value="/properties">
+                                        <button class="btn btn-sm btn-outline-danger" onclick="removeNavItem(this)"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                    <div class="nav-item-row">
+                                        <input type="text" placeholder="Label" value="About">
+                                        <input type="text" placeholder="Link" value="/page/about">
+                                        <button class="btn btn-sm btn-outline-danger" onclick="removeNavItem(this)"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                </div>
+                                <button class="btn-add-nav mt-2" onclick="addNavItem()">
+                                    <i class="bi bi-plus me-1"></i>Add Navigation Item
+                                </button>
+                                
+                                <label class="mt-4">Navigation Style</label>
+                                <select id="navStyle">
+                                    <option value="fixed">Fixed Top</option>
+                                    <option value="static">Static</option>
+                                    <option value="transparent">Transparent</option>
+                                </select>
+                                
+                                <div class="form-check mt-3">
+                                    <input class="form-check-input" type="checkbox" id="showLoginBtn" checked>
+                                    <label class="form-check-label" for="showLoginBtn">Show Login Button</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="showCTA" checked>
+                                    <label class="form-check-label" for="showCTA">Show CTA Button</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="footerTab">
+                            <div class="settings-form">
+                                <label>Company Name</label>
+                                <input type="text" id="footerCompany" value="PACT Investment Platform">
+                                
+                                <label>Copyright Text</label>
+                                <input type="text" id="footerCopyright" value="All rights reserved.">
+                                
+                                <label>Footer Links</label>
+                                <div id="footerLinksList">
+                                    <div class="nav-item-row">
+                                        <input type="text" placeholder="Label" value="Privacy Policy">
+                                        <input type="text" placeholder="Link" value="/page/privacy">
+                                        <button class="btn btn-sm btn-outline-danger" onclick="removeNavItem(this)"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                    <div class="nav-item-row">
+                                        <input type="text" placeholder="Label" value="Terms of Service">
+                                        <input type="text" placeholder="Link" value="/page/terms">
+                                        <button class="btn btn-sm btn-outline-danger" onclick="removeNavItem(this)"><i class="bi bi-trash"></i></button>
+                                    </div>
+                                </div>
+                                <button class="btn-add-nav mt-2" onclick="addFooterLink()">
+                                    <i class="bi bi-plus me-1"></i>Add Footer Link
+                                </button>
+                                
+                                <label class="mt-4">Social Links</label>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <input type="text" placeholder="Facebook URL" id="socialFacebook">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="text" placeholder="Twitter URL" id="socialTwitter">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="text" placeholder="LinkedIn URL" id="socialLinkedin">
+                                    </div>
+                                    <div class="col-6">
+                                        <input type="text" placeholder="Instagram URL" id="socialInstagram">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="seoTab">
+                            <div class="settings-form">
+                                <label>Page Title</label>
+                                <input type="text" id="seoTitle" value="{{ page.meta_title or page.title }}">
+                                
+                                <label>Meta Description</label>
+                                <textarea id="seoDescription" rows="3">{{ page.meta_description or '' }}</textarea>
+                                
+                                <label>Keywords</label>
+                                <input type="text" id="seoKeywords" placeholder="keyword1, keyword2, keyword3">
+                                
+                                <label>Open Graph Image</label>
+                                <input type="text" id="ogImage" placeholder="https://...">
+                                
+                                <div class="form-check mt-3">
+                                    <input class="form-check-input" type="checkbox" id="indexPage" checked>
+                                    <label class="form-check-label" for="indexPage">Allow search engines to index this page</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-pane fade" id="integrationsTab">
+                            <div class="settings-form">
+                                <div class="integration-card">
+                                    <h6><i class="bi bi-credit-card text-primary"></i> Stripe Payments</h6>
+                                    <p>Accept payments on your website with Stripe checkout.</p>
+                                    <button class="btn btn-sm btn-primary" onclick="configureStripe()">Configure</button>
+                                </div>
+                                
+                                <div class="integration-card">
+                                    <h6><i class="bi bi-calendar-event text-success"></i> Calendly</h6>
+                                    <p>Embed scheduling widgets for appointments.</p>
+                                    <input type="text" id="calendlyUrl" placeholder="Your Calendly URL" class="mb-2">
+                                    <button class="btn btn-sm btn-success" onclick="saveCalendlyUrl()">Save</button>
+                                </div>
+                                
+                                <div class="integration-card">
+                                    <h6><i class="bi bi-envelope text-info"></i> Email Marketing</h6>
+                                    <p>Connect Mailchimp or other email services.</p>
+                                    <input type="text" id="mailchimpFormUrl" placeholder="Mailchimp Form Action URL" class="mb-2">
+                                    <button class="btn btn-sm btn-info" onclick="saveMailchimpUrl()">Save</button>
+                                </div>
+                                
+                                <div class="integration-card">
+                                    <h6><i class="bi bi-code-slash text-warning"></i> Custom Code</h6>
+                                    <p>Add custom HTML, CSS, or JavaScript to your pages.</p>
+                                    <button class="btn btn-sm btn-warning" onclick="openCustomCode()">Edit Code</button>
+                                </div>
+                                
+                                <div class="integration-card">
+                                    <h6><i class="bi bi-graph-up text-danger"></i> Analytics</h6>
+                                    <p>Track visitors with Google Analytics.</p>
+                                    <input type="text" id="gaId" placeholder="GA-XXXXXXXXX" class="mb-2">
+                                    <button class="btn btn-sm btn-danger" onclick="saveAnalytics()">Save</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="saveSiteSettings()">Save Settings</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="newPageModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content" style="background: #1e293b; color: #e2e8f0;">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="bi bi-file-plus me-2"></i>Create New Page</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="settings-form">
+                        <label>Page Title</label>
+                        <input type="text" id="newPageTitle" placeholder="Enter page title">
+                        
+                        <label>Page Type</label>
+                        <select id="newPageType">
+                            <option value="blank">Blank Page</option>
+                            <option value="about">About Us</option>
+                            <option value="contact">Contact</option>
+                            <option value="landing">Landing Page</option>
+                            <option value="faq">FAQ</option>
+                            <option value="gallery">Gallery</option>
+                            <option value="blog">Blog</option>
+                            <option value="events">Events</option>
+                            <option value="menu">Menu / Services</option>
+                            <option value="team">Team</option>
+                            <option value="pricing">Pricing</option>
+                            <option value="testimonials">Testimonials</option>
+                        </select>
+                        
+                        <label>URL Slug (optional)</label>
+                        <input type="text" id="newPageSlug" placeholder="auto-generated-from-title">
+                    </div>
+                </div>
+                <div class="modal-footer border-secondary">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="createNewPage()">Create Page</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/grapesjs"></script>
+    <script src="https://unpkg.com/grapesjs-preset-webpage"></script>
+    <script>
+        const pageId = {{ page.id }};
+        let isPublished = {{ 'true' if page.is_published else 'false' }};
+        let saveTimeout = null;
+        
+        function toggleSection(header) {
+            const content = header.nextElementSibling;
+            const icon = header.querySelector('.bi-chevron-down, .bi-chevron-up');
+            content.classList.toggle('active');
+            icon.classList.toggle('bi-chevron-down');
+            icon.classList.toggle('bi-chevron-up');
+        }
+        
+        const blockDefinitions = {
+            layout: [
+                { id: 'section', label: 'Section', icon: 'bi-square', content: '<section class="py-5"><div class="container"></div></section>' },
+                { id: 'container', label: 'Container', icon: 'bi-box', content: '<div class="container py-4"></div>' },
+                { id: 'row', label: 'Row', icon: 'bi-layout-three-columns', content: '<div class="row"></div>' },
+                { id: 'col-2', label: '2 Columns', icon: 'bi-layout-split', content: '<div class="row"><div class="col-md-6 p-3">Column 1</div><div class="col-md-6 p-3">Column 2</div></div>' },
+                { id: 'col-3', label: '3 Columns', icon: 'bi-grid-3x3', content: '<div class="row"><div class="col-md-4 p-3">Col 1</div><div class="col-md-4 p-3">Col 2</div><div class="col-md-4 p-3">Col 3</div></div>' },
+                { id: 'col-4', label: '4 Columns', icon: 'bi-grid', content: '<div class="row"><div class="col-md-3 p-2">1</div><div class="col-md-3 p-2">2</div><div class="col-md-3 p-2">3</div><div class="col-md-3 p-2">4</div></div>' },
+                { id: 'sidebar-layout', label: 'Sidebar Layout', icon: 'bi-layout-sidebar', content: '<div class="row"><div class="col-md-8 p-3">Main Content</div><div class="col-md-4 p-3">Sidebar</div></div>' },
+                { id: 'divider', label: 'Divider', icon: 'bi-hr', content: '<hr class="my-4">' },
+            ],
+            text: [
+                { id: 'heading-h1', label: 'Heading H1', icon: 'bi-type-h1', content: '<h1>Main Heading</h1>' },
+                { id: 'heading-h2', label: 'Heading H2', icon: 'bi-type-h2', content: '<h2>Section Heading</h2>' },
+                { id: 'heading-h3', label: 'Heading H3', icon: 'bi-type-h3', content: '<h3>Sub Heading</h3>' },
+                { id: 'paragraph', label: 'Paragraph', icon: 'bi-text-paragraph', content: '<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>' },
+                { id: 'text-block', label: 'Text Block', icon: 'bi-text-left', content: '<div class="text-block"><p>Edit this text block. You can add multiple paragraphs, format text, and style it as needed.</p></div>' },
+                { id: 'blockquote', label: 'Quote', icon: 'bi-quote', content: '<blockquote class="blockquote border-start border-4 border-primary ps-4 py-2"><p class="mb-0">"This is a quote that stands out."</p><footer class="blockquote-footer mt-2">Author Name</footer></blockquote>' },
+                { id: 'list', label: 'List', icon: 'bi-list-ul', content: '<ul><li>Item one</li><li>Item two</li><li>Item three</li></ul>' },
+                { id: 'image', label: 'Image', icon: 'bi-image', content: '<img src="https://via.placeholder.com/800x400" class="img-fluid rounded" alt="Image">' },
+                { id: 'video', label: 'Video', icon: 'bi-play-circle', content: '<div class="ratio ratio-16x9"><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" allowfullscreen></iframe></div>' },
+                { id: 'icon', label: 'Icon', icon: 'bi-star', content: '<i class="bi bi-star-fill fs-1 text-primary"></i>' },
+            ],
+            buttons: [
+                { id: 'btn-primary', label: 'Primary Button', icon: 'bi-hand-index', content: '<a href="#" class="btn btn-primary">Click Here</a>' },
+                { id: 'btn-secondary', label: 'Secondary Button', icon: 'bi-hand-index', content: '<a href="#" class="btn btn-secondary">Learn More</a>' },
+                { id: 'btn-outline', label: 'Outline Button', icon: 'bi-circle', content: '<a href="#" class="btn btn-outline-primary">Get Started</a>' },
+                { id: 'btn-lg', label: 'Large Button', icon: 'bi-arrows-fullscreen', content: '<a href="#" class="btn btn-primary btn-lg">Get Started Now</a>' },
+                { id: 'btn-group', label: 'Button Group', icon: 'bi-collection', content: '<div class="btn-group"><a href="#" class="btn btn-primary">Primary</a><a href="#" class="btn btn-outline-primary">Secondary</a></div>' },
+                { id: 'link', label: 'Text Link', icon: 'bi-link', content: '<a href="#">Click this link</a>' },
+                { id: 'external-link', label: 'External Link', icon: 'bi-box-arrow-up-right', content: '<a href="https://example.com" target="_blank" rel="noopener">External Link <i class="bi bi-box-arrow-up-right"></i></a>' },
+                { id: 'download-link', label: 'Download Link', icon: 'bi-download', content: '<a href="#" class="btn btn-success" download><i class="bi bi-download me-2"></i>Download</a>' },
+            ],
+            nav: [
+                { id: 'navbar', label: 'Navigation Bar', icon: 'bi-menu-button-wide', fullWidth: true, content: `<nav class="navbar navbar-expand-lg navbar-dark" style="background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%);"><div class="container"><a class="navbar-brand fw-bold" href="/"><i class="bi bi-building me-2"></i>PACT</a><button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"><span class="navbar-toggler-icon"></span></button><div class="collapse navbar-collapse" id="navbarNav"><ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="/">Home</a></li><li class="nav-item"><a class="nav-link" href="/properties">Properties</a></li><li class="nav-item"><a class="nav-link" href="/page/about">About</a></li><li class="nav-item"><a class="nav-link" href="/page/contact">Contact</a></li></ul><a href="/login" class="btn btn-outline-light me-2">Login</a><a href="/register" class="btn btn-light">Get Started</a></div></div></nav>` },
+                { id: 'footer', label: 'Footer', icon: 'bi-layout-text-window-reverse', fullWidth: true, content: `<footer class="py-5" style="background: #1a365d; color: white;"><div class="container"><div class="row"><div class="col-md-4 mb-4"><h5 class="fw-bold mb-3"><i class="bi bi-building me-2"></i>PACT</h5><p class="text-light opacity-75">Invest in premium real estate with confidence.</p></div><div class="col-md-4 mb-4"><h6 class="fw-bold mb-3">Quick Links</h6><ul class="list-unstyled"><li class="mb-2"><a href="/properties" class="text-light text-decoration-none">Properties</a></li><li class="mb-2"><a href="/page/about" class="text-light text-decoration-none">About Us</a></li><li class="mb-2"><a href="/page/contact" class="text-light text-decoration-none">Contact</a></li></ul></div><div class="col-md-4 mb-4"><h6 class="fw-bold mb-3">Connect</h6><div class="d-flex gap-3"><a href="#" class="text-light fs-4"><i class="bi bi-facebook"></i></a><a href="#" class="text-light fs-4"><i class="bi bi-twitter"></i></a><a href="#" class="text-light fs-4"><i class="bi bi-linkedin"></i></a><a href="#" class="text-light fs-4"><i class="bi bi-instagram"></i></a></div></div></div><hr class="my-4 opacity-25"><div class="text-center opacity-75"><p class="mb-0">&copy; 2024 PACT Investment Platform. All rights reserved.</p></div></div></footer>` },
+                { id: 'breadcrumb', label: 'Breadcrumb', icon: 'bi-chevron-right', content: '<nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active">Current Page</li></ol></nav>' },
+                { id: 'sidebar-menu', label: 'Sidebar Menu', icon: 'bi-list', content: '<div class="list-group"><a href="#" class="list-group-item list-group-item-action active">Dashboard</a><a href="#" class="list-group-item list-group-item-action">Profile</a><a href="#" class="list-group-item list-group-item-action">Settings</a><a href="#" class="list-group-item list-group-item-action">Logout</a></div>' },
+            ],
+            sections: [
+                { id: 'hero', label: 'Hero Section', icon: 'bi-star', fullWidth: true, content: `<section class="py-5 text-center" style="background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%); color: white; min-height: 60vh; display: flex; align-items: center;"><div class="container"><h1 class="display-3 fw-bold mb-4">Invest in Your Future</h1><p class="lead mb-4 opacity-90">Fractional real estate investment made simple and accessible.</p><div class="d-flex gap-3 justify-content-center"><a href="/register" class="btn btn-light btn-lg">Get Started</a><a href="/properties" class="btn btn-outline-light btn-lg">View Properties</a></div></div></section>` },
+                { id: 'features', label: 'Features', icon: 'bi-grid-3x3-gap', fullWidth: true, content: `<section class="py-5"><div class="container"><h2 class="text-center mb-5">Why Choose Us</h2><div class="row g-4"><div class="col-md-4 text-center"><div class="p-4"><i class="bi bi-shield-check fs-1 text-primary mb-3 d-block"></i><h4>Secure Investment</h4><p class="text-muted">Your investments are protected with industry-leading security.</p></div></div><div class="col-md-4 text-center"><div class="p-4"><i class="bi bi-graph-up-arrow fs-1 text-primary mb-3 d-block"></i><h4>Strong Returns</h4><p class="text-muted">Earn competitive returns on premium real estate.</p></div></div><div class="col-md-4 text-center"><div class="p-4"><i class="bi bi-people fs-1 text-primary mb-3 d-block"></i><h4>Expert Team</h4><p class="text-muted">Backed by experienced real estate professionals.</p></div></div></div></div></section>` },
+                { id: 'cta', label: 'Call to Action', icon: 'bi-megaphone', fullWidth: true, content: `<section class="py-5 text-center" style="background: #f8fafc;"><div class="container"><h2 class="mb-3">Ready to Start Investing?</h2><p class="lead text-muted mb-4">Join thousands of investors building wealth through real estate.</p><a href="/register" class="btn btn-primary btn-lg">Create Your Account</a></div></section>` },
+                { id: 'testimonials', label: 'Testimonials', icon: 'bi-chat-quote', fullWidth: true, content: `<section class="py-5" style="background: #f8fafc;"><div class="container"><h2 class="text-center mb-5">What Our Investors Say</h2><div class="row g-4"><div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body p-4"><div class="mb-3"><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i></div><p class="mb-3">"PACT made real estate investing accessible for me. The returns have been fantastic!"</p><div class="d-flex align-items-center"><img src="https://via.placeholder.com/50" class="rounded-circle me-3" alt=""><div><strong>John Smith</strong><br><small class="text-muted">Investor since 2023</small></div></div></div></div></div><div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body p-4"><div class="mb-3"><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i></div><p class="mb-3">"The platform is intuitive and the team is incredibly responsive."</p><div class="d-flex align-items-center"><img src="https://via.placeholder.com/50" class="rounded-circle me-3" alt=""><div><strong>Sarah Johnson</strong><br><small class="text-muted">Investor since 2022</small></div></div></div></div></div><div class="col-md-4"><div class="card h-100 border-0 shadow-sm"><div class="card-body p-4"><div class="mb-3"><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i><i class="bi bi-star-fill text-warning"></i></div><p class="mb-3">"Diversified my portfolio with minimal effort. Highly recommend!"</p><div class="d-flex align-items-center"><img src="https://via.placeholder.com/50" class="rounded-circle me-3" alt=""><div><strong>Mike Chen</strong><br><small class="text-muted">Investor since 2023</small></div></div></div></div></div></div></div></section>` },
+                { id: 'gallery', label: 'Image Gallery', icon: 'bi-images', fullWidth: true, content: `<section class="py-5"><div class="container"><h2 class="text-center mb-5">Our Properties</h2><div class="row g-4"><div class="col-md-4"><img src="https://via.placeholder.com/400x300" class="img-fluid rounded shadow-sm" alt="Property 1"></div><div class="col-md-4"><img src="https://via.placeholder.com/400x300" class="img-fluid rounded shadow-sm" alt="Property 2"></div><div class="col-md-4"><img src="https://via.placeholder.com/400x300" class="img-fluid rounded shadow-sm" alt="Property 3"></div></div></div></section>` },
+                { id: 'pricing', label: 'Pricing Table', icon: 'bi-currency-dollar', fullWidth: true, content: `<section class="py-5"><div class="container"><h2 class="text-center mb-5">Investment Tiers</h2><div class="row g-4 justify-content-center"><div class="col-md-4"><div class="card h-100 text-center"><div class="card-header py-3"><h5 class="mb-0">Starter</h5></div><div class="card-body"><h2 class="mb-3">$1,000</h2><p class="text-muted">Minimum Investment</p><ul class="list-unstyled mb-4"><li class="mb-2"><i class="bi bi-check text-success me-2"></i>Access to all properties</li><li class="mb-2"><i class="bi bi-check text-success me-2"></i>Quarterly distributions</li><li class="mb-2"><i class="bi bi-check text-success me-2"></i>Basic reports</li></ul><a href="/register" class="btn btn-outline-primary">Get Started</a></div></div></div><div class="col-md-4"><div class="card h-100 text-center border-primary"><div class="card-header py-3 bg-primary text-white"><h5 class="mb-0">Premium</h5></div><div class="card-body"><h2 class="mb-3">$10,000</h2><p class="text-muted">Minimum Investment</p><ul class="list-unstyled mb-4"><li class="mb-2"><i class="bi bi-check text-success me-2"></i>Priority access</li><li class="mb-2"><i class="bi bi-check text-success me-2"></i>Monthly distributions</li><li class="mb-2"><i class="bi bi-check text-success me-2"></i>Detailed analytics</li><li class="mb-2"><i class="bi bi-check text-success me-2"></i>Dedicated support</li></ul><a href="/register" class="btn btn-primary">Get Started</a></div></div></div></div></div></section>` },
+                { id: 'team', label: 'Team Section', icon: 'bi-people', fullWidth: true, content: `<section class="py-5" style="background: #f8fafc;"><div class="container"><h2 class="text-center mb-5">Our Team</h2><div class="row g-4 justify-content-center"><div class="col-md-3 text-center"><img src="https://via.placeholder.com/200" class="rounded-circle mb-3" alt="Team Member"><h5>Jane Doe</h5><p class="text-muted">CEO & Founder</p></div><div class="col-md-3 text-center"><img src="https://via.placeholder.com/200" class="rounded-circle mb-3" alt="Team Member"><h5>John Smith</h5><p class="text-muted">CTO</p></div><div class="col-md-3 text-center"><img src="https://via.placeholder.com/200" class="rounded-circle mb-3" alt="Team Member"><h5>Emily Brown</h5><p class="text-muted">Head of Operations</p></div></div></div></section>` },
+                { id: 'faq', label: 'FAQ Section', icon: 'bi-question-circle', fullWidth: true, content: `<section class="py-5"><div class="container"><h2 class="text-center mb-5">Frequently Asked Questions</h2><div class="accordion" id="faqAccordion"><div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">How does fractional investing work?</button></h2><div id="faq1" class="accordion-collapse collapse show"><div class="accordion-body">Fractional investing allows you to purchase a portion of a property rather than the entire asset. This makes real estate investment accessible with smaller capital.</div></div></div><div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">What is the minimum investment?</button></h2><div id="faq2" class="accordion-collapse collapse"><div class="accordion-body">Our minimum investment starts at $1,000, making it accessible for investors at various levels.</div></div></div><div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">How do I receive returns?</button></h2><div id="faq3" class="accordion-collapse collapse"><div class="accordion-body">Returns are distributed quarterly to your wallet. You can withdraw or reinvest at any time.</div></div></div></div></div></section>` },
+            ],
+            forms: [
+                { id: 'contact-form', label: 'Contact Form', icon: 'bi-envelope', fullWidth: true, content: `<section class="py-5" style="background: #f8fafc;"><div class="container"><div class="row justify-content-center"><div class="col-md-8"><h2 class="text-center mb-4">Contact Us</h2><form class="contact-form" data-page-id="${pageId}"><div class="row g-3"><div class="col-md-6"><label class="form-label">First Name</label><input type="text" class="form-control" name="first_name" required></div><div class="col-md-6"><label class="form-label">Last Name</label><input type="text" class="form-control" name="last_name" required></div><div class="col-12"><label class="form-label">Email</label><input type="email" class="form-control" name="email" required></div><div class="col-12"><label class="form-label">Subject</label><input type="text" class="form-control" name="subject"></div><div class="col-12"><label class="form-label">Message</label><textarea class="form-control" name="message" rows="5" required></textarea></div><div class="col-12"><button type="submit" class="btn btn-primary btn-lg">Send Message</button></div></div></form></div></div></div></section>` },
+                { id: 'newsletter', label: 'Newsletter', icon: 'bi-newspaper', content: `<div class="p-4 rounded" style="background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%); color: white;"><h4 class="mb-3">Subscribe to Our Newsletter</h4><form class="d-flex gap-2"><input type="email" class="form-control" placeholder="Enter your email" required><button type="submit" class="btn btn-light">Subscribe</button></form></div>` },
+                { id: 'lead-form', label: 'Lead Capture', icon: 'bi-person-plus', content: `<div class="card"><div class="card-body p-4"><h4 class="mb-3">Get Started Today</h4><form class="contact-form" data-page-id="${pageId}"><input type="text" class="form-control mb-3" name="name" placeholder="Your Name" required><input type="email" class="form-control mb-3" name="email" placeholder="Your Email" required><input type="tel" class="form-control mb-3" name="phone" placeholder="Phone Number"><button type="submit" class="btn btn-primary w-100">Request Information</button></form></div></div>` },
+                { id: 'rsvp-form', label: 'RSVP Form', icon: 'bi-calendar-check', fullWidth: true, content: `<form class="contact-form p-4" data-page-id="${pageId}" style="background: #f8fafc; border-radius: 8px;"><h4 class="mb-4">RSVP</h4><div class="row g-3"><div class="col-md-6"><label class="form-label">Name</label><input type="text" class="form-control" name="name" required></div><div class="col-md-6"><label class="form-label">Email</label><input type="email" class="form-control" name="email" required></div><div class="col-md-6"><label class="form-label">Number of Guests</label><select class="form-select" name="guests"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4+</option></select></div><div class="col-md-6"><label class="form-label">Will you attend?</label><div class="form-check"><input class="form-check-input" type="radio" name="attending" value="yes" checked><label class="form-check-label">Yes, I'll be there!</label></div><div class="form-check"><input class="form-check-input" type="radio" name="attending" value="no"><label class="form-check-label">Sorry, can't make it</label></div></div><div class="col-12"><button type="submit" class="btn btn-primary">Submit RSVP</button></div></div></form>` },
+                { id: 'registration-form', label: 'Registration', icon: 'bi-person-badge', fullWidth: true, content: `<form class="contact-form p-4" data-page-id="${pageId}" style="background: #f8fafc; border-radius: 8px;"><h4 class="mb-4">Register Now</h4><div class="row g-3"><div class="col-md-6"><label class="form-label">First Name</label><input type="text" class="form-control" name="first_name" required></div><div class="col-md-6"><label class="form-label">Last Name</label><input type="text" class="form-control" name="last_name" required></div><div class="col-md-6"><label class="form-label">Email</label><input type="email" class="form-control" name="email" required></div><div class="col-md-6"><label class="form-label">Phone</label><input type="tel" class="form-control" name="phone"></div><div class="col-12"><label class="form-label">Company/Organization</label><input type="text" class="form-control" name="company"></div><div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="terms" required><label class="form-check-label">I agree to the terms and conditions</label></div></div><div class="col-12"><button type="submit" class="btn btn-primary btn-lg">Register</button></div></div></form>` },
+                { id: 'appointment-form', label: 'Appointment', icon: 'bi-calendar-plus', fullWidth: true, content: `<form class="contact-form p-4" data-page-id="${pageId}" style="background: #f8fafc; border-radius: 8px;"><h4 class="mb-4">Book an Appointment</h4><div class="row g-3"><div class="col-md-6"><label class="form-label">Name</label><input type="text" class="form-control" name="name" required></div><div class="col-md-6"><label class="form-label">Email</label><input type="email" class="form-control" name="email" required></div><div class="col-md-6"><label class="form-label">Preferred Date</label><input type="date" class="form-control" name="date" required></div><div class="col-md-6"><label class="form-label">Preferred Time</label><input type="time" class="form-control" name="time" required></div><div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" name="notes" rows="3"></textarea></div><div class="col-12"><button type="submit" class="btn btn-primary">Book Appointment</button></div></div></form>` },
+                { id: 'feedback-form', label: 'Feedback', icon: 'bi-chat-heart', fullWidth: true, content: `<form class="contact-form p-4" data-page-id="${pageId}" style="background: #f8fafc; border-radius: 8px;"><h4 class="mb-4">Share Your Feedback</h4><div class="mb-3"><label class="form-label">How satisfied are you?</label><div class="d-flex gap-2"><span class="btn btn-outline-warning" onclick="this.classList.toggle('active')"><i class="bi bi-star-fill"></i></span><span class="btn btn-outline-warning" onclick="this.classList.toggle('active')"><i class="bi bi-star-fill"></i></span><span class="btn btn-outline-warning" onclick="this.classList.toggle('active')"><i class="bi bi-star-fill"></i></span><span class="btn btn-outline-warning" onclick="this.classList.toggle('active')"><i class="bi bi-star-fill"></i></span><span class="btn btn-outline-warning" onclick="this.classList.toggle('active')"><i class="bi bi-star-fill"></i></span></div></div><div class="mb-3"><label class="form-label">Your feedback</label><textarea class="form-control" name="feedback" rows="4" required></textarea></div><div class="mb-3"><label class="form-label">Email (optional)</label><input type="email" class="form-control" name="email"></div><button type="submit" class="btn btn-primary">Submit Feedback</button></form>` },
+                { id: 'text-input', label: 'Text Input', icon: 'bi-input-cursor-text', content: `<div class="mb-3"><label class="form-label">Text Field</label><input type="text" class="form-control" placeholder="Enter text"></div>` },
+                { id: 'email-input', label: 'Email Input', icon: 'bi-envelope', content: `<div class="mb-3"><label class="form-label">Email Address</label><input type="email" class="form-control" placeholder="name@example.com"></div>` },
+                { id: 'phone-input', label: 'Phone Input', icon: 'bi-telephone', content: `<div class="mb-3"><label class="form-label">Phone Number</label><input type="tel" class="form-control" placeholder="+1 (555) 000-0000"></div>` },
+                { id: 'textarea-input', label: 'Textarea', icon: 'bi-text-left', content: `<div class="mb-3"><label class="form-label">Message</label><textarea class="form-control" rows="4" placeholder="Enter your message"></textarea></div>` },
+                { id: 'dropdown-input', label: 'Dropdown', icon: 'bi-chevron-down', content: `<div class="mb-3"><label class="form-label">Select an option</label><select class="form-select"><option selected>Choose...</option><option value="1">Option 1</option><option value="2">Option 2</option><option value="3">Option 3</option></select></div>` },
+                { id: 'checkbox-input', label: 'Checkbox', icon: 'bi-check-square', content: `<div class="mb-3"><div class="form-check"><input class="form-check-input" type="checkbox" id="check1"><label class="form-check-label" for="check1">Option 1</label></div><div class="form-check"><input class="form-check-input" type="checkbox" id="check2"><label class="form-check-label" for="check2">Option 2</label></div></div>` },
+                { id: 'radio-input', label: 'Radio Buttons', icon: 'bi-record-circle', content: `<div class="mb-3"><div class="form-check"><input class="form-check-input" type="radio" name="radioGroup" id="radio1" checked><label class="form-check-label" for="radio1">Option 1</label></div><div class="form-check"><input class="form-check-input" type="radio" name="radioGroup" id="radio2"><label class="form-check-label" for="radio2">Option 2</label></div></div>` },
+                { id: 'date-input', label: 'Date Picker', icon: 'bi-calendar', content: `<div class="mb-3"><label class="form-label">Select Date</label><input type="date" class="form-control"></div>` },
+                { id: 'time-input', label: 'Time Picker', icon: 'bi-clock', content: `<div class="mb-3"><label class="form-label">Select Time</label><input type="time" class="form-control"></div>` },
+                { id: 'number-input', label: 'Number Input', icon: 'bi-123', content: `<div class="mb-3"><label class="form-label">Quantity</label><input type="number" class="form-control" min="0" value="1"></div>` },
+                { id: 'file-input', label: 'File Upload', icon: 'bi-cloud-upload', content: `<div class="mb-3"><label class="form-label">Upload File</label><input type="file" class="form-control"></div>` },
+                { id: 'range-input', label: 'Range Slider', icon: 'bi-sliders', content: `<div class="mb-3"><label class="form-label">Rating</label><input type="range" class="form-range" min="0" max="100" value="50"></div>` },
+                { id: 'terms-consent', label: 'Terms Consent', icon: 'bi-shield-check', content: `<div class="mb-3"><div class="form-check"><input class="form-check-input" type="checkbox" id="terms" required><label class="form-check-label" for="terms">I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></label></div></div>` },
+                { id: 'submit-button', label: 'Submit Button', icon: 'bi-send', content: `<button type="submit" class="btn btn-primary btn-lg">Submit</button>` },
+            ],
+            integrations: [
+                { id: 'stripe-button', label: 'Payment Button', icon: 'bi-credit-card', content: `<a href="#" class="btn btn-success btn-lg" onclick="initiatePayment()"><i class="bi bi-credit-card me-2"></i>Pay Now</a>` },
+                { id: 'stripe-checkout', label: 'Checkout Form', icon: 'bi-cart-check', fullWidth: true, content: `<div class="card"><div class="card-body p-4"><h4 class="mb-4"><i class="bi bi-cart-check me-2"></i>Secure Checkout</h4><div class="mb-3"><label class="form-label">Amount</label><div class="input-group"><span class="input-group-text">$</span><input type="number" class="form-control" value="100" id="checkout-amount"></div></div><div class="mb-3"><label class="form-label">Description</label><input type="text" class="form-control" value="Investment Payment" id="checkout-desc"></div><button class="btn btn-success w-100 btn-lg" onclick="stripeCheckout()"><i class="bi bi-lock me-2"></i>Pay with Stripe</button><p class="text-muted text-center mt-3 small"><i class="bi bi-shield-check me-1"></i>Secured by Stripe</p></div></div>` },
+                { id: 'donation-form', label: 'Donation Form', icon: 'bi-heart', fullWidth: true, content: `<div class="card border-0 shadow-sm"><div class="card-body p-4 text-center"><i class="bi bi-heart-fill text-danger fs-1 mb-3"></i><h4 class="mb-3">Make a Donation</h4><p class="text-muted mb-4">Your contribution makes a difference.</p><div class="d-flex justify-content-center gap-2 mb-3"><button class="btn btn-outline-primary">$25</button><button class="btn btn-outline-primary">$50</button><button class="btn btn-primary">$100</button><button class="btn btn-outline-primary">$250</button></div><div class="mb-3"><input type="number" class="form-control" placeholder="Custom amount"></div><button class="btn btn-success btn-lg w-100"><i class="bi bi-heart me-2"></i>Donate Now</button></div></div>` },
+                { id: 'paypal-button', label: 'PayPal Button', icon: 'bi-paypal', content: `<a href="#" class="btn btn-primary btn-lg" style="background: #0070ba; border: none;"><i class="bi bi-paypal me-2"></i>Pay with PayPal</a>` },
+                { id: 'calendly', label: 'Calendly Embed', icon: 'bi-calendar-event', fullWidth: true, content: `<div class="calendly-embed p-4 text-center" style="background: #f8fafc; border-radius: 8px;"><h4 class="mb-3"><i class="bi bi-calendar-event me-2"></i>Schedule a Meeting</h4><p class="text-muted mb-4">Choose a convenient time to speak with our team.</p><a href="#" class="btn btn-primary btn-lg" target="_blank"><i class="bi bi-calendar-plus me-2"></i>Book Appointment</a><p class="mt-3 small text-muted">Powered by Calendly</p></div>` },
+                { id: 'business-hours', label: 'Business Hours', icon: 'bi-clock-history', content: `<div class="card"><div class="card-body"><h5><i class="bi bi-clock me-2"></i>Business Hours</h5><ul class="list-unstyled mb-0"><li class="d-flex justify-content-between py-2 border-bottom"><span>Monday - Friday</span><strong>9:00 AM - 6:00 PM</strong></li><li class="d-flex justify-content-between py-2 border-bottom"><span>Saturday</span><strong>10:00 AM - 4:00 PM</strong></li><li class="d-flex justify-content-between py-2"><span>Sunday</span><strong>Closed</strong></li></ul></div></div>` },
+                { id: 'contact-info', label: 'Contact Info', icon: 'bi-info-circle', content: `<div class="card"><div class="card-body"><h5 class="mb-3">Contact Information</h5><ul class="list-unstyled"><li class="mb-3"><i class="bi bi-geo-alt text-primary me-2"></i>123 Business Street, City, State 12345</li><li class="mb-3"><i class="bi bi-telephone text-primary me-2"></i>(555) 123-4567</li><li class="mb-3"><i class="bi bi-envelope text-primary me-2"></i>contact@company.com</li><li><i class="bi bi-globe text-primary me-2"></i>www.company.com</li></ul></div></div>` },
+                { id: 'map', label: 'Google Map', icon: 'bi-geo-alt', fullWidth: true, content: `<div class="ratio ratio-16x9"><iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3022.9663095343008!2d-74.00425878428698!3d40.74076794379132!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c259bf5c1654f3%3A0xc80f9cfce5383d5d!2sGoogle!5e0!3m2!1sen!2sus!4v1635887123456!5m2!1sen!2sus" style="border:0;" allowfullscreen loading="lazy"></iframe></div>` },
+                { id: 'poll', label: 'Poll/Vote', icon: 'bi-bar-chart', content: `<div class="card"><div class="card-body"><h5 class="mb-3"><i class="bi bi-bar-chart me-2"></i>Quick Poll</h5><p class="mb-3">What feature would you like to see next?</p><div class="d-grid gap-2"><button class="btn btn-outline-primary text-start">More properties <span class="badge bg-primary float-end">45%</span></button><button class="btn btn-outline-primary text-start">Mobile app <span class="badge bg-primary float-end">35%</span></button><button class="btn btn-outline-primary text-start">Better analytics <span class="badge bg-primary float-end">20%</span></button></div></div></div>` },
+            ],
+            social: [
+                { id: 'social-icons', label: 'Social Icons', icon: 'bi-share', content: `<div class="d-flex gap-3"><a href="#" class="text-primary fs-4"><i class="bi bi-facebook"></i></a><a href="#" class="text-info fs-4"><i class="bi bi-twitter"></i></a><a href="#" class="text-primary fs-4"><i class="bi bi-linkedin"></i></a><a href="#" class="text-danger fs-4"><i class="bi bi-instagram"></i></a><a href="#" class="text-danger fs-4"><i class="bi bi-youtube"></i></a></div>` },
+                { id: 'social-follow', label: 'Follow Us Box', icon: 'bi-heart', content: `<div class="p-4 text-center rounded" style="background: #f8fafc;"><h5 class="mb-3">Follow Us</h5><div class="d-flex gap-2 justify-content-center"><a href="#" class="btn btn-outline-primary"><i class="bi bi-facebook"></i></a><a href="#" class="btn btn-outline-info"><i class="bi bi-twitter"></i></a><a href="#" class="btn btn-outline-primary"><i class="bi bi-linkedin"></i></a><a href="#" class="btn btn-outline-danger"><i class="bi bi-instagram"></i></a></div></div>` },
+                { id: 'youtube-embed', label: 'YouTube', icon: 'bi-youtube', fullWidth: true, content: `<div class="ratio ratio-16x9"><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" title="YouTube video" allowfullscreen></iframe></div>` },
+                { id: 'vimeo-embed', label: 'Vimeo', icon: 'bi-camera-reels', fullWidth: true, content: `<div class="ratio ratio-16x9"><iframe src="https://player.vimeo.com/video/76979871" title="Vimeo video" allowfullscreen></iframe></div>` },
+                { id: 'spotify-embed', label: 'Spotify', icon: 'bi-spotify', fullWidth: true, content: `<iframe style="border-radius:12px" src="https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC" width="100%" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>` },
+                { id: 'soundcloud-embed', label: 'SoundCloud', icon: 'bi-cloud', fullWidth: true, content: `<div class="p-4 rounded border text-center"><i class="bi bi-cloud-fill fs-1 text-warning mb-2"></i><p class="text-muted">SoundCloud embed<br><small>Paste your SoundCloud embed code here</small></p></div>` },
+                { id: 'x-embed', label: 'X/Twitter Post', icon: 'bi-twitter-x', content: `<div class="p-4 rounded border text-center"><i class="bi bi-twitter-x fs-1 mb-2"></i><p class="text-muted">X/Twitter embed<br><small>Paste your X embed code here</small></p></div>` },
+                { id: 'instagram-embed', label: 'Instagram Post', icon: 'bi-instagram', content: `<div class="p-4 rounded border text-center"><i class="bi bi-instagram fs-1 text-danger mb-2"></i><p class="text-muted">Instagram embed<br><small>Paste your Instagram embed code here</small></p></div>` },
+                { id: 'tiktok-embed', label: 'TikTok', icon: 'bi-music-note', content: `<div class="p-4 rounded border text-center"><i class="bi bi-music-note-beamed fs-1 mb-2"></i><p class="text-muted">TikTok embed<br><small>Paste your TikTok embed code here</small></p></div>` },
+                { id: 'podcast-embed', label: 'Podcast Player', icon: 'bi-mic', fullWidth: true, content: `<div class="card"><div class="card-body"><div class="d-flex align-items-center gap-3"><img src="https://via.placeholder.com/80" class="rounded" alt="Podcast"><div class="flex-grow-1"><h6 class="mb-1">Episode Title</h6><p class="text-muted small mb-0">Podcast Name</p><div class="progress mt-2" style="height: 4px;"><div class="progress-bar" style="width: 45%"></div></div></div><button class="btn btn-primary rounded-circle"><i class="bi bi-play-fill"></i></button></div></div></div>` },
+                { id: 'twitter-embed', label: 'Twitter Feed', icon: 'bi-twitter', content: `<div class="p-4 rounded border"><p class="text-muted text-center"><i class="bi bi-twitter fs-1 text-info"></i><br>Twitter feed will appear here.<br>Add your Twitter embed code.</p></div>` },
+                { id: 'share-buttons', label: 'Share Buttons', icon: 'bi-share-fill', content: `<div class="d-flex gap-2 align-items-center"><span class="me-2">Share:</span><a href="#" class="btn btn-sm btn-primary"><i class="bi bi-facebook"></i></a><a href="#" class="btn btn-sm btn-info text-white"><i class="bi bi-twitter"></i></a><a href="#" class="btn btn-sm btn-primary"><i class="bi bi-linkedin"></i></a><a href="#" class="btn btn-sm btn-success"><i class="bi bi-whatsapp"></i></a></div>` },
+                { id: 'countdown', label: 'Countdown Timer', icon: 'bi-clock', content: `<div class="text-center p-4 rounded" style="background: linear-gradient(135deg, #1a365d 0%, #2c5282 100%); color: white;"><h4 class="mb-3">Limited Time Offer!</h4><div class="d-flex justify-content-center gap-3"><div><h2 class="mb-0">00</h2><small>Days</small></div><div><h2 class="mb-0">:</h2></div><div><h2 class="mb-0">00</h2><small>Hours</small></div><div><h2 class="mb-0">:</h2></div><div><h2 class="mb-0">00</h2><small>Minutes</small></div></div></div>` },
+            ],
+        };
+        
+        function renderBlocks(containerId, blocks) {
+            const container = document.getElementById(containerId);
+            blocks.forEach(block => {
+                const div = document.createElement('div');
+                div.className = 'block-item' + (block.fullWidth ? ' full-width' : '');
+                div.innerHTML = `<i class="bi ${block.icon}"></i>${block.label}`;
+                div.draggable = true;
+                div.dataset.blockId = block.id;
+                div.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/html', block.content);
+                });
+                div.addEventListener('click', () => {
+                    editor.addComponents(block.content);
+                });
+                container.appendChild(div);
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            renderBlocks('layout-blocks', blockDefinitions.layout);
+            renderBlocks('text-blocks', blockDefinitions.text);
+            renderBlocks('button-blocks', blockDefinitions.buttons);
+            renderBlocks('nav-blocks', blockDefinitions.nav);
+            renderBlocks('section-blocks', blockDefinitions.sections);
+            renderBlocks('form-blocks', blockDefinitions.forms);
+            renderBlocks('integration-blocks', blockDefinitions.integrations);
+            renderBlocks('social-blocks', blockDefinitions.social);
+        });
+        
+        const editor = grapesjs.init({
+            container: '#gjs',
+            height: '100%',
+            width: 'auto',
+            storageManager: false,
+            plugins: ['gjs-preset-webpage'],
+            pluginsOpts: {
+                'gjs-preset-webpage': {
+                    blocksBasicOpts: { blocks: [], flexGrid: true },
+                    navbarOpts: false,
+                    countdownOpts: false,
+                    formsOpts: false,
+                }
+            },
+            canvas: {
+                styles: [
+                    'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css',
+                    'https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css'
+                ],
+                scripts: [
+                    'https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js'
+                ]
+            },
+            assetManager: {
+                upload: '/api/upload-asset',
+                uploadName: 'file',
+                autoAdd: true,
+            },
+            panels: { defaults: [] },
+            styleManager: {
+                appendTo: '#style-manager',
+                sectors: [
+                    { name: 'General', open: true, buildProps: ['float', 'display', 'position', 'top', 'right', 'left', 'bottom'] },
+                    { name: 'Dimension', open: false, buildProps: ['width', 'height', 'max-width', 'min-height', 'margin', 'padding'] },
+                    { name: 'Typography', open: false, buildProps: ['font-family', 'font-size', 'font-weight', 'letter-spacing', 'color', 'line-height', 'text-align', 'text-decoration', 'text-shadow'] },
+                    { name: 'Decorations', open: false, buildProps: ['background-color', 'border-radius', 'border', 'box-shadow', 'background', 'opacity'] },
+                    { name: 'Extra', open: false, buildProps: ['transition', 'transform', 'cursor', 'overflow'] },
+                ],
+            },
+            traitManager: { appendTo: '#trait-manager' },
+            layerManager: { appendTo: '#layer-manager' },
+        });
+        
+        editor.getWrapper().set('droppable', true);
+        
+        const canvas = document.querySelector('.editor-canvas');
+        canvas.addEventListener('dragover', (e) => e.preventDefault());
+        canvas.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const html = e.dataTransfer.getData('text/html');
+            if (html) {
+                editor.addComponents(html);
+            }
+        });
+        
+        fetch(`/api/pages/${pageId}/load`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.html && data.html.trim()) {
+                    editor.setComponents(data.html);
+                    if (data.css) editor.setStyle(data.css);
+                } else {
+                    editor.setComponents(`
+                        <div style="min-height: 60vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 40px;">
+                            <div>
+                                <h2 style="color: #64748b; margin-bottom: 16px;">Start Building Your Page</h2>
+                                <p style="color: #94a3b8; margin-bottom: 24px;">Drag blocks from the left sidebar or click them to add content</p>
+                            </div>
+                        </div>
+                    `);
+                }
+            })
+            .catch(err => {
+                console.error('Error loading page:', err);
+                editor.setComponents('<div style="padding: 40px; text-align: center; color: #64748b;"><h3>Page content will appear here</h3><p>Add blocks from the sidebar to get started</p></div>');
+            });
+        
+        editor.on('change:changesCount', () => {
+            updateSaveStatus('Unsaved changes...');
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => savePage(true), 3000);
+        });
+        
+        function updateSaveStatus(message, isError = false) {
+            const status = document.getElementById('save-status');
+            status.innerHTML = isError 
+                ? `<i class="bi bi-exclamation-circle"></i> ${message}`
+                : `<i class="bi bi-check-circle"></i> ${message}`;
+            status.style.color = isError ? '#ff6b6b' : 'inherit';
+        }
+        
+        function savePage(silent = false) {
+            updateSaveStatus('Saving...');
+            const html = editor.getHtml();
+            const css = editor.getCss();
+            
+            fetch(`/api/pages/${pageId}/save`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ html, css, javascript: '' })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) updateSaveStatus('Saved');
+                else updateSaveStatus('Save failed', true);
+            })
+            .catch(err => {
+                console.error('Error saving:', err);
+                updateSaveStatus('Save failed', true);
+            });
+        }
+        
+        function previewPage() {
+            savePage();
+            {% if page.slug == 'homepage' %}
+            setTimeout(() => window.open('/', '_blank'), 500);
+            {% else %}
+            setTimeout(() => window.open(`/page/{{ page.slug }}`, '_blank'), 500);
+            {% endif %}
+        }
+        
+        function togglePublish() {
+            const action = isPublished ? 'unpublish' : 'publish';
+            fetch(`/api/pages/${pageId}/${action}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    isPublished = data.published;
+                    updatePublishButton();
+                }
+            });
+        }
+        
+        function updatePublishButton() {
+            const btn = document.getElementById('publish-btn');
+            const badge = document.getElementById('status-badge');
+            if (isPublished) {
+                btn.className = 'btn btn-warning btn-editor';
+                btn.innerHTML = '<i class="bi bi-eye-slash"></i><span>Unpublish</span>';
+                badge.className = 'status-badge bg-success';
+                badge.textContent = 'Live';
+            } else {
+                btn.className = 'btn btn-success btn-editor';
+                btn.innerHTML = '<i class="bi bi-globe"></i><span>Publish</span>';
+                badge.className = 'status-badge bg-warning text-dark';
+                badge.textContent = 'Draft';
+            }
+        }
+        
+        function openSiteSettings() {
+            new bootstrap.Modal(document.getElementById('siteSettingsModal')).show();
+        }
+        
+        function selectTheme(theme) {
+            document.querySelectorAll('.theme-item').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+        
+        function addNavItem() {
+            const container = document.getElementById('navItemsList');
+            const row = document.createElement('div');
+            row.className = 'nav-item-row';
+            row.innerHTML = '<input type="text" placeholder="Label"><input type="text" placeholder="Link"><button class="btn btn-sm btn-outline-danger" onclick="removeNavItem(this)"><i class="bi bi-trash"></i></button>';
+            container.appendChild(row);
+        }
+        
+        function addFooterLink() {
+            const container = document.getElementById('footerLinksList');
+            const row = document.createElement('div');
+            row.className = 'nav-item-row';
+            row.innerHTML = '<input type="text" placeholder="Label"><input type="text" placeholder="Link"><button class="btn btn-sm btn-outline-danger" onclick="removeNavItem(this)"><i class="bi bi-trash"></i></button>';
+            container.appendChild(row);
+        }
+        
+        function removeNavItem(btn) {
+            btn.parentElement.remove();
+        }
+        
+        function saveSiteSettings() {
+            const settings = {
+                primaryColor: document.getElementById('primaryColor').value,
+                secondaryColor: document.getElementById('secondaryColor').value,
+                accentColor: document.getElementById('accentColor').value,
+                textColor: document.getElementById('textColor').value,
+                fontFamily: document.getElementById('fontFamily').value,
+                headingFont: document.getElementById('headingFont').value,
+                navItems: [],
+                footerLinks: [],
+                footerCompany: document.getElementById('footerCompany').value,
+                footerCopyright: document.getElementById('footerCopyright').value,
+                seoTitle: document.getElementById('seoTitle').value,
+                seoDescription: document.getElementById('seoDescription').value,
+            };
+            
+            document.querySelectorAll('#navItemsList .nav-item-row').forEach(row => {
+                const inputs = row.querySelectorAll('input');
+                settings.navItems.push({ label: inputs[0].value, link: inputs[1].value });
+            });
+            
+            document.querySelectorAll('#footerLinksList .nav-item-row').forEach(row => {
+                const inputs = row.querySelectorAll('input');
+                settings.footerLinks.push({ label: inputs[0].value, link: inputs[1].value });
+            });
+            
+            fetch('/api/site-settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(settings)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('siteSettingsModal')).hide();
+                    alert('Settings saved successfully!');
+                }
+            });
+        }
+        
+        function addNewPage() {
+            new bootstrap.Modal(document.getElementById('newPageModal')).show();
+        }
+        
+        function createNewPage() {
+            const title = document.getElementById('newPageTitle').value;
+            const type = document.getElementById('newPageType').value;
+            const slug = document.getElementById('newPageSlug').value;
+            
+            if (!title) {
+                alert('Please enter a page title');
+                return;
+            }
+            
+            fetch('/api/pages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, template_type: type, slug })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = `/admin/page-editor/${data.page_id}`;
+                } else {
+                    alert(data.error || 'Failed to create page');
+                }
+            });
+        }
+        
+        function viewAllPages() {
+            window.location.href = '/admin/page/';
+        }
+        
+        function manageNavigation() {
+            openSiteSettings();
+            setTimeout(() => {
+                document.querySelector('[href="#navigationTab"]').click();
+            }, 300);
+        }
+        
+        function viewFormSubmissions() {
+            window.location.href = '/admin/formsubmission/';
+        }
+        
+        function openAssetManager() {
+            editor.runCommand('open-assets');
+        }
+        
+        function configureStripe() {
+            alert('Stripe configuration: Please add your Stripe keys in the admin settings or contact support for setup assistance.');
+        }
+        
+        function saveCalendlyUrl() {
+            const url = document.getElementById('calendlyUrl').value;
+            localStorage.setItem('calendlyUrl', url);
+            alert('Calendly URL saved!');
+        }
+        
+        function saveMailchimpUrl() {
+            const url = document.getElementById('mailchimpFormUrl').value;
+            localStorage.setItem('mailchimpUrl', url);
+            alert('Mailchimp URL saved!');
+        }
+        
+        function saveAnalytics() {
+            const gaId = document.getElementById('gaId').value;
+            localStorage.setItem('gaId', gaId);
+            alert('Google Analytics ID saved!');
+        }
+        
+        function openCustomCode() {
+            alert('Custom code editor coming soon. For now, you can add custom HTML using the text blocks.');
+        }
+    </script>
+</body>
+</html>
